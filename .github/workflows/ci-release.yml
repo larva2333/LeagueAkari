@@ -2,10 +2,8 @@ name: Build Releases
 
 on:
   push:
-    branches: [dev]
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: write
