@@ -1,4 +1,6 @@
-export const LEAGUE_AKARI_GITHUB = 'https://github.com/LeagueAkari/LeagueAkari'
+export const LEAGUE_AKARI_GITHUB_REPO = 'larva2333/LeagueAkari'
+export const LEAGUE_AKARI_GITHUB = `https://github.com/${LEAGUE_AKARI_GITHUB_REPO}`
+export const LEAGUE_AKARI_GITHUB_RELEASES_API = `https://api.github.com/repos/${LEAGUE_AKARI_GITHUB_REPO}/releases?per_page=10`
 
 export const EMPTY_PUUID = '00000000-0000-0000-0000-000000000000'
 

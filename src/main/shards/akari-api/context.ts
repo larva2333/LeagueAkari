@@ -1,4 +1,5 @@
 import type { AkariApiHttpApiAxiosHelper } from '@shared/http-api-axios-helper/akari/api'
+import type { AxiosInstance } from 'axios'
 
 import type { AppCommonMain } from '../app-common'
 import type { AkariLogger } from '../logger-factory'
@@ -19,4 +20,6 @@ export interface AkariApiMainContext {
   mobxUtils: MobxUtilsMain
   appCommon: AppCommonMain
   api: AkariApiHttpApiAxiosHelper
+  githubHttp?: AxiosInstance
+  getAppVersion?: () => string
 }

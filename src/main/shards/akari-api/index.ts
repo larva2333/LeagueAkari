@@ -1,5 +1,6 @@
 import { IAkariShardInitDispose, Shard } from '@shared/akari-shard'
 import type { AkariApiLanguage } from '@shared/shards/akari-api'
+import { app } from 'electron'
 
 import { AkariProtocolMain } from '../akari-protocol'
 import { AppCommonMain } from '../app-common'
@@ -67,7 +68,14 @@ export class AkariApiMain implements IAkariShardInitDispose {
       settingService: this._settingService,
       mobxUtils: _mobxUtils,
       appCommon: _appCommon,
-      api: this.api
+      api: this.api,
+      githubHttp: _network.createAxiosClient({
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': `LeagueAkari/${app.getVersion()}`
+        }
+      }),
+      getAppVersion: () => app.getVersion()
     }
     this._configLoader = new AkariApiConfigLoader(this._context)
     this._noticeLoader = new AkariApiNoticeLoader(this._context)

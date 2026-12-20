@@ -2,7 +2,11 @@ import type { AkariRelease } from '@shared/shards/akari-api'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { AkariApiMainContext } from './context'
-import { AkariApiReleaseLoader } from './release-loader'
+import {
+  AkariApiReleaseLoader,
+  type GitHubReleaseItem,
+  selectLatestGitHubRelease
+} from './release-loader'
 import { AkariApiState } from './state'
 
 const latestRelease: AkariRelease = {
@@ -94,5 +98,81 @@ describe('Akari API release loader', () => {
 
     expect(context.state.latestRelease).toBeNull()
     expect(context.logger.warn).toHaveBeenCalled()
+  })
+
+  it('fetches from GitHub Releases API when githubHttp is provided', async () => {
+    const githubReleases: GitHubReleaseItem[] = [
+      {
+        tag_name: 'v1.6.0',
+        name: 'League Akari v1.6.0',
+        body: 'Release notes',
+        published_at: '2026-12-20T00:00:00Z',
+        prerelease: false,
+        draft: false,
+        assets: [
+          {
+            name: 'league-akari-win-x64.7z',
+            size: 1024,
+            content_type: 'application/x-7z-compressed',
+            browser_download_url:
+              'https://github.com/larva2333/LeagueAkari/releases/download/v1.6.0/league-akari-win-x64.7z',
+            digest: 'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+          }
+        ]
+      }
+    ]
+    const githubGet = vi.fn().mockResolvedValue({ data: githubReleases })
+    const context = createContext()
+    context.githubHttp = { get: githubGet } as unknown as AkariApiMainContext['githubHttp']
+    context.getAppVersion = () => '1.5.2-beta'
+
+    const loader = new AkariApiReleaseLoader(context)
+    const release = await loader.updateLatestRelease('zh-CN')
+
+    expect(githubGet).toHaveBeenCalledWith(
+      'https://api.github.com/repos/larva2333/LeagueAkari/releases?per_page=10'
+    )
+    expect(release.version).toBe('1.6.0')
+    expect(release.artifacts[0].sha256).toBe(
+      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+    )
+  })
+
+  it('selects newer dev CI prereleases and deduplicates matching running CI SHA', () => {
+    const releases: GitHubReleaseItem[] = [
+      {
+        tag_name: 'ci-abcdef1234567890',
+        name: 'League Akari Dev Prerelease #12 (abcdef1)',
+        published_at: '2026-12-20T01:00:00Z',
+        prerelease: true,
+        assets: [
+          {
+            name: 'league-akari-win-x64.7z',
+            size: 2048,
+            browser_download_url: 'https://example.com/ci-12.7z'
+          }
+        ]
+      },
+      {
+        tag_name: 'v1.5.1',
+        name: 'League Akari v1.5.1',
+        published_at: '2026-12-01T00:00:00Z',
+        prerelease: false,
+        assets: [
+          {
+            name: 'league-akari-win-x64.7z',
+            size: 2048,
+            browser_download_url: 'https://example.com/v151.7z'
+          }
+        ]
+      }
+    ]
+
+    expect(selectLatestGitHubRelease(releases, '1.5.2-beta')?.version).toBe(
+      '1.5.2-beta.12.gabcdef1'
+    )
+    expect(selectLatestGitHubRelease(releases, '1.5.2-beta.gabcdef1234567890')?.version).toBe(
+      '1.5.2-beta.gabcdef1234567890'
+    )
   })
 })
