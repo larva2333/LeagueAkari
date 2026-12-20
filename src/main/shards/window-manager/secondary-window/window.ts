@@ -11,6 +11,7 @@ import { z } from 'zod'
 import { BaseAkariWindow } from '../base-akari-window'
 import type { WindowManagerMainContext } from '../context'
 import { repositionToAlignLeagueClientUx } from '../window-position-service'
+import { type OverlayMode, SecondaryClientAttachController } from './client-attach-controller'
 import { SecondaryWindowSettings, SecondaryWindowState } from './state'
 
 export class AkariSecondaryWindow extends BaseAkariWindow<
@@ -26,6 +27,7 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
   static readonly MIN_HEIGHT = 530
 
   public shortcutTargetId: string
+  private readonly _attachController: SecondaryClientAttachController
 
   constructor(_context: WindowManagerMainContext) {
     const state = new SecondaryWindowState()
@@ -46,6 +48,7 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
           default: settings.autoShowStages,
           schema: z.array(z.enum(SECONDARY_WINDOW_AUTO_SHOW_STAGES))
         },
+        attachToClient: { default: settings.attachToClient, schema: z.boolean() },
         showShortcut: { default: settings.showShortcut, schema: z.string().nullable() },
         showSkinSelector: { default: settings.showSkinSelector, schema: z.boolean() }
       },
@@ -62,6 +65,17 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
     })
 
     this.shortcutTargetId = `${this._namespace}/show`
+    this._attachController = new SecondaryClientAttachController({
+      getWindow: () => this._window,
+      getTrackedBounds: () => this.state.trackedBounds,
+      getOpacity: () => this.settings.opacity,
+      getPinned: () => this.settings.pinned,
+      normalMinWidth: AkariSecondaryWindow.MIN_WIDTH,
+      normalMinHeight: AkariSecondaryWindow.MIN_HEIGHT,
+      onShow: (inactive) => this.showOrRestore(inactive),
+      onHide: () => this.hide(),
+      onRestoreClientWindow: () => this.restoreClientWindow()
+    })
   }
 
   private _watchSecondaryWindow() {
@@ -95,7 +109,7 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
         return stage && this.settings.autoShowStages.includes(stage) ? stage : null
       },
       (stage) => {
-        if (stage) {
+        if (stage && !this.settings.attachToClient) {
           this.showOrRestore()
         }
       },
@@ -124,6 +138,40 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
         repositionToAlignLeagueClientUx(this._window, placement)
       }
     })
+
+    this._ipc.onCall(
+      this._namespace,
+      'setOverlayLayout',
+      (event, mode: OverlayMode, preferredHeight: number) => {
+        if (event.sender !== this._window?.webContents) {
+          return
+        }
+
+        this._attachController.updateLayout(mode, preferredHeight)
+      }
+    )
+
+    this._mobxUtils.reaction(
+      () => [this.settings.attachToClient, this.settings.enabled, this.state.ready] as const,
+      ([attachToClient, enabled, ready]) => {
+        if (attachToClient && enabled && ready) {
+          this._attachController.start()
+        } else {
+          this._attachController.stop(ready && enabled)
+        }
+      },
+      { fireImmediately: true, equals: compareShallow }
+    )
+
+    this._mobxUtils.reaction(
+      () => [this.settings.attachToClient, this.settings.opacity] as const,
+      ([attachToClient]) => {
+        if (attachToClient) {
+          this._attachController.syncOpacity()
+        }
+      },
+      { equals: compareShallow }
+    )
 
     this._mobxUtils.reaction(
       () => this.settings.showShortcut,
@@ -165,7 +213,34 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
     this._watchSecondaryWindow()
   }
 
+  override async onDispose() {
+    this._attachController.stop(false)
+    await super.onDispose()
+  }
+
+  protected override shouldTrackBounds(): boolean {
+    return !this.settings.attachToClient
+  }
+
+  protected override shouldApplyPinnedSetting(): boolean {
+    return !this.settings.attachToClient
+  }
+
+  async restoreClientWindow() {
+    try {
+      await this._leagueClient.fixWindowMethodA()
+    } catch (error) {
+      this._logger.warn('Failed to restore League client window position', error)
+    }
+  }
+
   protected override getSettingPropKeys() {
-    return ['enabled', 'autoShowStages', 'showShortcut', 'showSkinSelector'] as const
+    return [
+      'enabled',
+      'autoShowStages',
+      'attachToClient',
+      'showShortcut',
+      'showSkinSelector'
+    ] as const
   }
 }

@@ -104,6 +104,9 @@ activity:
     subset: 个人候选
     waiting: '{{name}} · 暂不可选'
     locked: '{{name}} · 本局不可用'
+    quickSwitch: 切换
+    currentBadge: 当前
+    previewBuild: 查看推荐
   champSelect:
     actions:
       picked: 已选择

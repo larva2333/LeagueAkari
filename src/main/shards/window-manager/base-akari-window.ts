@@ -280,6 +280,10 @@ export abstract class BaseAkariWindow<
     this._context.mobxUtils.reaction(
       () => this.settings.pinned,
       (pinned) => {
+        if (!this.shouldApplyPinnedSetting()) {
+          return
+        }
+
         this._window?.setAlwaysOnTop(pinned, 'screen-saver')
       },
       { fireImmediately: true }
@@ -518,7 +522,7 @@ export abstract class BaseAkariWindow<
     })
 
     const saveBounds = () => {
-      if (!this._window) {
+      if (!this._window || !this.shouldTrackBounds()) {
         return
       }
 
@@ -840,6 +844,14 @@ export abstract class BaseAkariWindow<
         this._window.minimize()
       }
     }
+  }
+
+  protected shouldTrackBounds(): boolean {
+    return true
+  }
+
+  protected shouldApplyPinnedSetting(): boolean {
+    return true
   }
 
   protected getStatePropKeys(): readonly Paths<TState>[] {

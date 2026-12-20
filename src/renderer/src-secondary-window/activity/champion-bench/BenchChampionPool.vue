@@ -1,29 +1,39 @@
 <template>
   <Transition name="pool" @before-leave="disableLeavingPool">
     <div
-      v-if="rows"
+      v-if="champions.length || fillRow"
       class="bench-slots"
-      :style="{ '--rows': rows, '--columns': columns }"
+      :class="{ 'bench-slots-scroll': scroll }"
       role="group"
       :aria-label="t(personal ? 'activity.championBench.subset' : 'activity.championBench.bench')"
     >
       <BenchTooltip v-if="personal" :text="t('activity.championBench.subset')">
-        <span class="bench-hand-mark" aria-hidden="true">
+        <span
+          :class="
+            scroll
+              ? 'text-la-link flex shrink-0 items-center self-center pr-0.5'
+              : 'bench-hand-mark'
+          "
+          aria-hidden="true"
+        >
           <NIcon :size="14"><AlbumsOutline /></NIcon>
         </span>
       </BenchTooltip>
 
       <BenchChampionButton
-        v-for="(champion, index) in champions"
-        :key="index"
+        v-for="champion in champions"
+        :key="champion.championId"
         :champion="champion"
         :best="champion === best"
+        :selected="selectedPreviewId === champion.championId"
+        :overlay="scroll"
         @choose="emit('select', champion.championId, $event)"
+        @preview="emit('preview', champion.championId)"
       />
       <span
         v-for="slot in emptySlots"
         :key="`empty-${slot}`"
-        class="border-la-line/10 bg-la-tint/3 box-border size-(--bench-icon-size) rounded-sm border border-solid"
+        class="border-la-line/10 bg-la-tint/3 box-border h-19 w-12 shrink-0 rounded border border-solid"
         aria-hidden="true"
       />
     </div>
@@ -40,25 +50,35 @@ import BenchChampionButton from './BenchChampionButton.vue'
 import BenchTooltip from './BenchTooltip.vue'
 import type { BenchChampionOption } from './types'
 
-const { champions, personal, fillRow } = defineProps<{
+const { champions, personal, fillRow, scroll, selectedPreviewId } = defineProps<{
   champions: readonly BenchChampionOption[]
   personal?: boolean
   fillRow?: boolean
+  scroll?: boolean
+  selectedPreviewId?: number | null
 }>()
 
-const emit = defineEmits<{ select: [championId: number, complete: boolean] }>()
+const emit = defineEmits<{
+  select: [championId: number, complete: boolean]
+  preview: [championId: number]
+}>()
 
 const { t } = useTranslation()
-const columns = 10
-const emptySlots = computed(() => (fillRow ? Math.max(0, columns - champions.length) : 0))
-const rows = computed(() => Math.ceil((champions.length + emptySlots.value) / columns))
+const minSlots = 6
+const emptySlots = computed(() =>
+  fillRow && !scroll ? Math.max(0, minSlots - champions.length) : 0
+)
+
 const best = computed(() => {
   const available = champions.filter((entry) => entry.availability === 'available' && entry.rank)
   return available.sort((a, b) => {
     if (a.grade && b.grade && a.rankSource === b.rankSource) {
       const byTier = a.grade.localeCompare(b.grade)
-      if (byTier) return byTier
+      if (byTier) {
+        return byTier
+      }
     }
+
     return a.rank! - b.rank!
   })[0]
 })
@@ -70,20 +90,25 @@ const disableLeavingPool = (element: Element) => {
 
 <style scoped>
 .bench-slots {
-  --gap: 0.25rem;
   position: relative;
-  display: grid;
-  align-content: start;
-  grid-template-columns: repeat(var(--columns), var(--bench-icon-size));
-  grid-auto-rows: var(--bench-icon-size);
-  gap: var(--gap);
-  height: calc(var(--rows) * (var(--bench-icon-size) + var(--gap)) - var(--gap));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.bench-slots-scroll {
+  flex-wrap: nowrap;
+  gap: 0.375rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
 }
 
 .bench-hand-mark {
   position: absolute;
-  left: calc(var(--bench-gutter) / -2);
-  top: calc(var(--bench-icon-size) / 2);
+  left: -0.75rem;
+  top: 1.5rem;
   translate: -50% -50%;
   display: flex;
   padding-block: 2px;
@@ -93,15 +118,11 @@ const disableLeavingPool = (element: Element) => {
 
 .pool-enter-active,
 .pool-leave-active {
-  overflow-y: clip;
-  transition:
-    height 240ms cubic-bezier(0.22, 0.61, 0.36, 1),
-    opacity 240ms ease-out;
+  transition: opacity 200ms ease-out;
 }
 
 .pool-enter-from,
 .pool-leave-to {
-  height: 0;
   opacity: 0;
 }
 

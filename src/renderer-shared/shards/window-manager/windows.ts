@@ -86,6 +86,19 @@ export class AkariSecondaryWindow extends BaseAkariWindowRenderer<
     return this._context.setting.set(SECONDARY_WINDOW_MAIN_NAMESPACE, 'showSkinSelector', value)
   }
 
+  setAttachToClient(value: boolean) {
+    return this._context.setting.set(SECONDARY_WINDOW_MAIN_NAMESPACE, 'attachToClient', value)
+  }
+
+  setOverlayLayout(mode: 'minimized' | 'collapsed' | 'expanded', preferredHeight: number) {
+    return this._context.ipc.call(
+      SECONDARY_WINDOW_MAIN_NAMESPACE,
+      'setOverlayLayout',
+      mode,
+      preferredHeight
+    )
+  }
+
   repositionToAlignLeagueClientUx() {
     return this._context.ipc.call(
       SECONDARY_WINDOW_MAIN_NAMESPACE,

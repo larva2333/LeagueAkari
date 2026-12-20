@@ -5,11 +5,15 @@
     :current-champion-rank="currentOption?.rank"
     :current-champion-grade="currentOption?.grade"
     :current-champion-source="currentOption?.rankSource"
+    :current-champion-win-rate="currentOption?.winRate"
     :rank-mode="currentOption?.rankMode ?? mode"
     :champions="champions"
     :subset="personalChampions"
     :selecting="isSelecting"
+    :selected-preview-id="selectedPreviewId"
+    :overlay="overlay"
     @select="handleSelect"
+    @preview="emit('preview', $event)"
   />
 </template>
 
@@ -35,7 +39,15 @@ const componentName = useComponentName()
 const lcs = useLeagueClientStore()
 const lc = useInstance(LeagueClientRenderer)
 const logger = useInstance(LoggerRenderer)
-const { mayhemStats } = defineProps<{ mayhemStats: Record<number, MayhemChampionStats> }>()
+const { mayhemStats, overlay, selectedPreviewId } = defineProps<{
+  mayhemStats: Record<number, MayhemChampionStats>
+  overlay?: boolean
+  selectedPreviewId?: number | null
+}>()
+
+const emit = defineEmits<{
+  preview: [championId: number]
+}>()
 
 const isSelecting = ref(false)
 
@@ -112,7 +124,8 @@ const toOption = (championId: number): BenchChampionOption => {
       rank: stat.rank,
       rankMode: 'aram_mayhem',
       grade: stat.grade || undefined,
-      rankSource: stat.source
+      rankSource: stat.source,
+      winRate: stat.winRate
     }
   }
 
@@ -124,6 +137,7 @@ const toOption = (championId: number): BenchChampionOption => {
           rank: rank.rank,
           grade: rank.grade,
           rankSource: rank.source,
+          winRate: rank.winRate ?? null,
           ...(mode.value ? { rankMode: mode.value } : {})
         }
       : {})
@@ -158,6 +172,7 @@ const handleSelect = async (championId: number, complete: boolean) => {
     } else {
       await lc.api.champSelect.benchSwap(championId)
     }
+    emit('preview', championId)
   } catch (error: any) {
     logger.warn(componentName, 'Failed to swap or pick champion', error)
     message.warning(() => t('activity.championBench.swapFailed', { reason: error.message }))

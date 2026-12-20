@@ -16,4 +16,5 @@ export interface BenchChampionOption {
   rankMode?: OpggChampionDataMode
   grade?: string
   rankSource?: ChampionRankSource
+  winRate?: number | null
 }

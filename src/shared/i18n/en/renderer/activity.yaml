@@ -105,6 +105,9 @@ activity:
     subset: Personal choices
     waiting: '{{name}} · Temporarily unavailable'
     locked: '{{name}} · Unavailable for this game'
+    quickSwitch: Switch
+    currentBadge: Current
+    previewBuild: Build
   champSelect:
     actions:
       picked: Picked

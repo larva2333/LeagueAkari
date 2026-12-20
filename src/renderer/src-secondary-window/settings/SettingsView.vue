@@ -43,6 +43,20 @@
             </span>
           </SettingsNavigationRow>
           <SettingsRow
+            v-if="appCommon.isWindows"
+            :label="t('settings.multiWindow.secondaryWindow.attachToClient.label')"
+            :label-description="
+              t('settings.multiWindow.secondaryWindow.attachToClient.description')
+            "
+          >
+            <NSwitch
+              :value="windowStore.settings.attachToClient"
+              :aria-label="t('settings.multiWindow.secondaryWindow.attachToClient.label')"
+              size="small"
+              @update:value="windowManager.secondaryWindow.setAttachToClient($event)"
+            />
+          </SettingsRow>
+          <SettingsRow
             :setting-id="AUTO_RUNES_TARGET_ID"
             :label="t('opgg.automation.enabled')"
             :label-description="t('opgg.automation.description')"
@@ -104,6 +118,8 @@ import SettingsNavigationRow from '@secondary-window/components/SettingsNavigati
 import SettingsRow from '@renderer-shared/components/settings-navigation/SettingsRow.vue'
 import SettingsSection from '@renderer-shared/components/settings-navigation/SettingsSection.vue'
 import { useInstance } from '@renderer-shared/shards'
+import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
+import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { useSecondaryWindowStore } from '@renderer-shared/shards/window-manager/store'
 import { ChampionDataRenderer } from '@secondary-window/shards/champion-data'
 import { useChampionDataStore } from '@secondary-window/shards/champion-data/store'
@@ -128,7 +144,9 @@ import SourceSettings from './SourceSettings.vue'
 
 const { t } = useTranslation()
 const router = useRouter()
+const appCommon = useAppCommonStore()
 const windowStore = useSecondaryWindowStore()
+const windowManager = useInstance(WindowManagerRenderer)
 const controller = useInstance(ChampionDataRenderer)
 const store = useChampionDataStore()
 const message = useMessage()

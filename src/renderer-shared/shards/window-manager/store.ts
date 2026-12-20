@@ -70,6 +70,7 @@ export const useSecondaryWindowStore = defineStore(
       autoShowStages: [...SECONDARY_WINDOW_AUTO_SHOW_STAGES],
       opacity: 0.9,
       pinned: true,
+      attachToClient: false,
       showShortcut: null as string | null,
       showSkinSelector: false
     })

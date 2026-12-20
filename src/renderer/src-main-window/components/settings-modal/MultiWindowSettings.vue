@@ -80,6 +80,19 @@
           ></NSlider>
         </SettingsRow>
         <SettingsRow
+          v-if="as.isWindows"
+          setting-id="multi-window.secondary.attach-to-client"
+          :label="t('settings.multiWindow.secondaryWindow.attachToClient.label')"
+          :label-description="t('settings.multiWindow.secondaryWindow.attachToClient.description')"
+          :label-width="400"
+        >
+          <NSwitch
+            size="small"
+            :value="secondaryWindowStore.settings.attachToClient"
+            @update:value="(val) => wm.secondaryWindow.setAttachToClient(val)"
+          />
+        </SettingsRow>
+        <SettingsRow
           setting-id="multi-window.secondary.skin-selector"
           :label="t('settings.multiWindow.secondaryWindow.showSkinSelector.label')"
           :label-description="

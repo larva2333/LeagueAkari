@@ -67,6 +67,48 @@
         class="flex items-center gap-1 px-2 [-webkit-app-region:no-drag]"
         @mousedown.left.prevent
       >
+        <NTooltip v-if="windowStore.settings.attachToClient" placement="bottom">
+          <template #trigger>
+            <NButton
+              size="tiny"
+              quaternary
+              :aria-pressed="overlayCollapsed"
+              :aria-label="overlayCollapseLabel"
+              class="h-7! w-7! p-0!"
+              @click="$emit('toggle-collapse')"
+            >
+              <template #icon>
+                <NIcon :size="16">
+                  <ChevronDown v-if="overlayCollapsed" />
+                  <ChevronUp v-else />
+                </NIcon>
+              </template>
+            </NButton>
+          </template>
+          {{ overlayCollapseLabel }}
+        </NTooltip>
+        <NTooltip v-if="appCommon.isWindows" placement="bottom">
+          <template #trigger>
+            <NButton
+              size="tiny"
+              quaternary
+              :type="windowStore.settings.attachToClient ? 'primary' : 'default'"
+              :aria-pressed="windowStore.settings.attachToClient"
+              :aria-label="attachLabel"
+              class="h-7! w-7! p-0!"
+              @click="
+                windowManager.secondaryWindow.setAttachToClient(
+                  !windowStore.settings.attachToClient
+                )
+              "
+            >
+              <template #icon>
+                <NIcon :size="16"><WindowHeaderVertical20Regular /></NIcon>
+              </template>
+            </NButton>
+          </template>
+          {{ attachLabel }}
+        </NTooltip>
         <NPopover trigger="click" placement="bottom-end" :show-arrow="false">
           <template #trigger>
             <NTooltip placement="bottom">
@@ -87,7 +129,7 @@
           </template>
           <LanMobilePanel />
         </NPopover>
-        <NTooltip placement="bottom">
+        <NTooltip v-if="!windowStore.settings.attachToClient" placement="bottom">
           <template #trigger>
             <NButton
               size="tiny"
@@ -124,7 +166,10 @@
           {{ t('secondaryWindow.settings') }}
         </NTooltip>
       </div>
-      <NTooltip v-if="!appCommon.isMacOS" placement="bottom">
+      <NTooltip
+        v-if="!appCommon.isMacOS && !windowStore.settings.attachToClient"
+        placement="bottom"
+      >
         <template #trigger>
           <button
             type="button"
@@ -169,9 +214,9 @@ import { useLeagueClientStore } from '@renderer-shared/shards/league-client/stor
 import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { useSecondaryWindowStore } from '@renderer-shared/shards/window-manager/store'
 import { Pin, PinFilled } from '@vicons/carbon'
-import { DividerShort20Regular } from '@vicons/fluent'
+import { DividerShort20Regular, WindowHeaderVertical20Regular } from '@vicons/fluent'
 import type { ChampionDataSourceId } from '@shared/types/champion-data'
-import { Close, PhonePortrait, Pulse, Settings } from '@vicons/ionicons5'
+import { ChevronDown, ChevronUp, Close, PhonePortrait, Pulse, Settings } from '@vicons/ionicons5'
 import { useTranslation } from 'i18next-vue'
 import { NButton, NIcon, NPopover, NTooltip } from 'naive-ui'
 import { computed } from 'vue'
@@ -181,11 +226,13 @@ import type { ChampionDataSourceOption } from '../sources/use-champion-data-sour
 const props = defineProps<{
   sources: readonly ChampionDataSourceOption[]
   activeTab: ChampionDataSourceId | 'activity' | null
+  overlayCollapsed?: boolean
 }>()
 
 defineEmits<{
   select: [tab: ChampionDataSourceId | 'activity']
   settings: []
+  'toggle-collapse': []
 }>()
 
 const { t } = useTranslation()
@@ -204,5 +251,15 @@ const tabs = computed(() => [
 
 const pinLabel = computed(() =>
   windowStore.settings.pinned ? t('secondaryWindow.unpin') : t('secondaryWindow.pin')
+)
+
+const attachLabel = computed(() =>
+  windowStore.settings.attachToClient
+    ? t('secondaryWindow.detachFromClient')
+    : t('secondaryWindow.attachToClient')
+)
+
+const overlayCollapseLabel = computed(() =>
+  props.overlayCollapsed ? t('secondaryWindow.expandOverlay') : t('secondaryWindow.collapseOverlay')
 )
 </script>

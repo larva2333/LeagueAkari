@@ -1,11 +1,49 @@
 <template>
-  <div class="flex h-full min-h-(--la-app-min-height) min-w-(--la-app-min-width) flex-col">
-    <SetupInAppScope />
+  <SetupInAppScope />
+
+  <!-- Minimized floating icon when attached to client outside ChampSelect (or manually minimized) -->
+  <div
+    v-if="isOverlayMinimized"
+    class="bg-la-card border-la-line/25 flex h-full w-full items-center justify-center overflow-hidden rounded-lg border border-solid"
+  >
+    <NTooltip placement="left">
+      <template #trigger>
+        <button
+          type="button"
+          class="hover:bg-la-tint/10 text-la-fg/85 relative m-0 flex h-full w-full cursor-pointer appearance-none items-center justify-center border-0 bg-transparent p-0 transition-colors"
+          :aria-label="t('secondaryWindow.expandOverlay')"
+          @click="overlayMinimized = false"
+          @contextmenu.prevent="windowManager.secondaryWindow.setAttachToClient(false)"
+        >
+          <NIcon :size="24"><AkariLogo /></NIcon>
+          <span
+            v-if="inChampSelect"
+            class="bg-la-secondary-tab-status-dot ring-la-card absolute top-1.5 right-1.5 size-2 rounded-full ring-2"
+            aria-hidden="true"
+          />
+        </button>
+      </template>
+      {{ t('secondaryWindow.expandOverlay') }}
+    </NTooltip>
+  </div>
+
+  <!-- Normal / expanded floating overlay window -->
+  <div
+    v-else
+    class="flex h-full flex-col overflow-hidden"
+    :class="
+      windowStore.settings.attachToClient
+        ? 'min-h-0 min-w-0'
+        : 'min-h-(--la-app-min-height) min-w-(--la-app-min-width)'
+    "
+  >
     <SecondaryWindowTitlebar
       :sources="sources"
       :active-tab="activeTab"
+      :overlay-collapsed="false"
       @select="selectTab"
-      @settings="router.push('/settings')"
+      @settings="openSettings"
+      @toggle-collapse="overlayMinimized = true"
     />
     <div
       v-if="automation.canAutoApplyRunes && championData.game.mayhemRunesDisabled"
@@ -14,7 +52,13 @@
     >
       {{ t('opgg.automation.status.mayhemRunesDisabled') }}
     </div>
-    <RouterView v-slot="{ Component, route: currentRoute }">
+    <SecondaryWindowOverlay
+      v-if="showChampSelectOverlay"
+      :active-source="activeSource"
+      class="h-0 min-h-0 flex-1"
+      @update-height="overlayContentHeight = $event"
+    />
+    <RouterView v-else v-slot="{ Component, route: currentRoute }">
       <KeepAlive>
         <component
           :is="Component"
@@ -28,13 +72,20 @@
 </template>
 
 <script setup lang="ts">
-import { SetupInAppScope } from '@renderer-shared/shards/setup-in-app-scope/setup-in-app-scope-component'
+import AkariLogo from '@renderer-shared/assets/icon/AkariLogo.vue'
+import { useInstance } from '@renderer-shared/shards'
 import { useChampionDataAutomationStore } from '@renderer-shared/shards/champion-data-automation/store'
+import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
+import { SetupInAppScope } from '@renderer-shared/shards/setup-in-app-scope/setup-in-app-scope-component'
+import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
+import { useSecondaryWindowStore } from '@renderer-shared/shards/window-manager/store'
 import type { ChampionDataSourceId } from '@shared/types/champion-data'
 import { useTranslation } from 'i18next-vue'
-import { computed } from 'vue'
+import { NIcon, NTooltip } from 'naive-ui'
+import { computed, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
+import SecondaryWindowOverlay from './components/SecondaryWindowOverlay.vue'
 import SecondaryWindowTitlebar from './components/SecondaryWindowTitlebar.vue'
 import { provideChampionData } from './context'
 import { useLanMobileBridge } from './lan-mobile-bridge'
@@ -45,12 +96,31 @@ const router = useRouter()
 const route = useRoute()
 const { t } = useTranslation()
 const automation = useChampionDataAutomationStore()
+const lcs = useLeagueClientStore()
+const windowStore = useSecondaryWindowStore()
+const windowManager = useInstance(WindowManagerRenderer)
 
 const championData = provideChampionData()
 useSecondarySettingsNavigation()
 
 const { sources, activeSource, selectSource } = useChampionDataSources()
 useLanMobileBridge(championData, activeSource, selectSource)
+
+const overlayMinimized = ref(true)
+const overlayContentHeight = ref(180)
+
+const inChampSelect = computed(
+  () => lcs.gameflow.phase === 'ChampSelect' && !lcs.champSelect.session?.isSpectating
+)
+
+const isOverlayMinimized = computed(
+  () => windowStore.settings.attachToClient && overlayMinimized.value
+)
+
+const showChampSelectOverlay = computed(
+  () => windowStore.settings.attachToClient && inChampSelect.value && route.name === 'activity'
+)
+
 const activeTab = computed(() => {
   if (route.name === 'activity') {
     return 'activity'
@@ -65,6 +135,8 @@ const sourceViewProps = computed(() => ({
 }))
 
 const selectTab = (tab: ChampionDataSourceId | 'activity') => {
+  overlayMinimized.value = false
+
   if (tab === 'activity') {
     void router.push('/activity')
     return
@@ -73,4 +145,53 @@ const selectTab = (tab: ChampionDataSourceId | 'activity') => {
   selectSource(tab)
   void router.push('/champion-data')
 }
+
+const openSettings = () => {
+  overlayMinimized.value = false
+  void router.push('/settings')
+}
+
+const desiredOverlayMode = computed<'minimized' | 'expanded'>(() =>
+  overlayMinimized.value ? 'minimized' : 'expanded'
+)
+
+const desiredOverlayHeight = computed(() => {
+  if (overlayMinimized.value) {
+    return 44
+  }
+
+  if (showChampSelectOverlay.value) {
+    return overlayContentHeight.value
+  }
+
+  return 440
+})
+
+// Auto-expand when entering ChampSelect and collapse back to the floating icon otherwise.
+watch(
+  [() => windowStore.settings.attachToClient, inChampSelect],
+  ([attached, champSelect]) => {
+    if (!attached) {
+      return
+    }
+
+    overlayMinimized.value = !champSelect
+    if (champSelect) {
+      void router.push('/activity')
+    }
+  },
+  { immediate: true }
+)
+
+watch(
+  [() => windowStore.settings.attachToClient, desiredOverlayMode, desiredOverlayHeight],
+  ([attached, mode, height]) => {
+    if (!attached) {
+      return
+    }
+
+    void windowManager.secondaryWindow.setOverlayLayout(mode, height)
+  },
+  { immediate: true }
+)
 </script>

@@ -7,6 +7,7 @@ export class SecondaryWindowSettings {
   autoShowStages = [...SECONDARY_WINDOW_AUTO_SHOW_STAGES]
   opacity: number = 1
   pinned: boolean = true
+  attachToClient: boolean = false
   showShortcut: string | null = null
   showSkinSelector: boolean = false
 
@@ -16,6 +17,10 @@ export class SecondaryWindowSettings {
 
   setPinned(pinned: boolean) {
     this.pinned = pinned
+  }
+
+  setAttachToClient(attachToClient: boolean) {
+    this.attachToClient = attachToClient
   }
 
   setEnabled(enabled: boolean) {
