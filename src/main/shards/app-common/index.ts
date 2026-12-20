@@ -13,6 +13,7 @@ import { AdministratorRelaunchExecutor } from './administrator-relaunch-executor
 import { APP_COMMON_MAIN_NAMESPACE, type AppCommonMainContext } from './context'
 import { AppCommonDiagnosticsController } from './diagnostics-controller'
 import { AppCommonIpcHandlers } from './ipc-handlers'
+import { LocalUpdateExecutor } from './local-update-executor'
 import { RendererLinkProtocol } from './renderer-link-protocol'
 import { AppCommonSettings, AppCommonState } from './state'
 import { AppCommonThemeController } from './theme-controller'
@@ -36,6 +37,7 @@ export class AppCommonMain implements IAkariShardInitDispose {
   private readonly _rendererLinkProtocol: RendererLinkProtocol
   private readonly _diagnosticsController: AppCommonDiagnosticsController
   private readonly _administratorRelaunchExecutor: AdministratorRelaunchExecutor
+  private readonly _localUpdateExecutor: LocalUpdateExecutor
 
   constructor(
     private readonly _shared: SharedGlobalShard,
@@ -97,6 +99,7 @@ export class AppCommonMain implements IAkariShardInitDispose {
     this._rendererLinkProtocol = new RendererLinkProtocol(this._context)
     this._diagnosticsController = new AppCommonDiagnosticsController(this._context)
     this._administratorRelaunchExecutor = new AdministratorRelaunchExecutor(this._context)
+    this._localUpdateExecutor = new LocalUpdateExecutor(this._context)
   }
 
   private _getSystemLocale() {
@@ -137,6 +140,18 @@ export class AppCommonMain implements IAkariShardInitDispose {
 
   readClipboardText() {
     return clipboard.readText()
+  }
+
+  hasPendingLocalUpdate() {
+    return this._localUpdateExecutor.hasPendingUpdate()
+  }
+
+  restart() {
+    if (this._localUpdateExecutor.applyAndRestart()) {
+      return
+    }
+
+    this._shared.global.restart()
   }
 
   relaunchAsAdministrator() {

@@ -13,6 +13,8 @@ files:
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json,tsconfig.*.tsbuildinfo}'
   - '!{AGENTS.md,CLAUDE.md,PR_REQUIREMENTS.md}'
   - '!{.agents,.agents/**,.claude,.claude/**,.codex,.codex/**,.mcp.json,opencode.json}'
+  - '!dist{,/**}'
+  - '!dist-latest{,/**}'
   - '!.playwright-mcp{,/**}'
   - '!.codex-tmp{,/**}'
   - '!.storybook{,/**}'

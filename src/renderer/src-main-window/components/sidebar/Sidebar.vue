@@ -14,16 +14,30 @@
   >
     <!-- macOS 的 logo 区留给交通等 -->
     <div class="app-sidebar__head-safe-area" v-if="as.isMacOS"></div>
-    <div class="app-sidebar__head" v-else>
-      <div class="app-sidebar__logo">
-        <NIcon class="app-sidebar__logo-icon">
-          <AkariLogo />
-        </NIcon>
+    <NTooltip v-else placement="bottom-start">
+      <template #trigger>
+        <div class="app-sidebar__head">
+          <div class="app-sidebar__logo">
+            <NIcon class="app-sidebar__logo-icon">
+              <AkariLogo />
+            </NIcon>
+          </div>
+          <div class="app-sidebar__logo-text" :class="{ 'is-elevated': as.isElevated }">
+            {{ t('appName', { ns: 'common' }) }}
+          </div>
+        </div>
+      </template>
+      <div class="flex flex-col gap-0.5 text-xs leading-snug">
+        <span class="font-semibold"> {{ t('appName', { ns: 'common' }) }} v{{ as.version }} </span>
+        <span :class="as.isElevated ? 'font-medium text-amber-300' : 'opacity-80'">
+          {{
+            as.isElevated
+              ? t('navigation.sidebar.appInfo.elevated')
+              : t('navigation.sidebar.appInfo.standard')
+          }}
+        </span>
       </div>
-      <div class="app-sidebar__logo-text">
-        {{ t('appName', { ns: 'common' }) }}
-      </div>
-    </div>
+    </NTooltip>
 
     <SidebarMenu
       class="app-sidebar__menu"
@@ -62,7 +76,7 @@ import {
 } from '@vicons/fluent'
 import { AnalyticsRound as AnalyticsRoundIcon } from '@vicons/material'
 import { useTranslation } from 'i18next-vue'
-import { NIcon } from 'naive-ui'
+import { NIcon, NTooltip } from 'naive-ui'
 import {
   Component as ComponentC,
   computed,
@@ -283,6 +297,24 @@ watch(
     font-family: 'Comfortaa', sans-serif;
     text-wrap-mode: nowrap;
     transition: opacity 0.2s;
+
+    &.is-elevated {
+      color: #f59e0b;
+      background-image: linear-gradient(90deg, #d97706 0%, #f59e0b 45%, #fbbf24 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 6px rgb(245 158 11 / 45%));
+    }
+
+    :global([data-theme='dark']) &.is-elevated {
+      color: #ffe066;
+      background-image: linear-gradient(90deg, #ffd43b 0%, #ffe873 50%, #ffc414 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 8px rgb(255 224 102 / 65%)) drop-shadow(0 0 16px rgb(255 204 0 / 35%));
+    }
 
     .collapsed & {
       opacity: 0;

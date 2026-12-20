@@ -33,11 +33,6 @@
         </RouterView>
       </div>
     </div>
-
-    <!-- watermark -->
-    <div v-if="as.isRabiVersion" class="version-watermark">
-      {{ t('appName', { ns: 'common' }) }} {{ as.version }}
-    </div>
   </div>
 </template>
 
@@ -54,7 +49,6 @@ import { SetupInAppScope } from '@renderer-shared/shards/setup-in-app-scope/setu
 import { useSgpStore } from '@renderer-shared/shards/sgp/store'
 import { greeting } from '@renderer-shared/utils/greeting'
 import { useElementSize } from '@vueuse/core'
-import { useTranslation } from 'i18next-vue'
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { type RouteLocationRaw, useRouter } from 'vue-router'
 
@@ -82,7 +76,6 @@ const sgp = useSgpStore()
 const playerTabs = useInstance(PlayerTabsRenderer)
 const { navigateToTabByPuuidAndSgpServerId } = playerTabs.useNavigateToTab()
 
-const { t } = useTranslation()
 const router = useRouter()
 
 greeting(as.version)
@@ -188,16 +181,6 @@ app.onApplicationMenuSettingsClick(() => {
       flex: 1;
       overflow: hidden;
     }
-  }
-
-  .version-watermark {
-    position: absolute;
-    bottom: 8px;
-    right: 16px;
-    z-index: 10;
-    font-size: 12px;
-    opacity: 0.4;
-    pointer-events: none;
   }
 }
 </style>

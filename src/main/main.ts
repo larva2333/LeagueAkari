@@ -4,12 +4,20 @@ import { app, dialog } from 'electron'
 
 import { waitForAdministratorRelaunchParent } from './administrator-relaunch'
 import { bootstrap } from './bootstrap'
+import {
+  maybeHandleLocalUpdateHelper,
+  scheduleLocalUpdateCleanup
+} from './shards/app-common/local-update-helper'
 
 if (process.platform === 'win32') {
   app.setAppUserModelId('sugar.cocoa.league-akari')
 }
 
 function start() {
+  if (maybeHandleLocalUpdateHelper()) {
+    return
+  }
+
   try {
     waitForAdministratorRelaunchParent()
   } catch (error) {
@@ -19,6 +27,7 @@ function start() {
   }
 
   if (app.requestSingleInstanceLock()) {
+    scheduleLocalUpdateCleanup()
     bootstrap()
   } else {
     app.quit()

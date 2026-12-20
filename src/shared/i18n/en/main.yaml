@@ -2,6 +2,16 @@ tray:
   about: About
   settings: Settings
   quit: Quit
+  restart: Restart
+  restartAndApplyUpdate: Restart & Apply New Build
+  pendingUpdateTitle: New Local Build Ready
+  pendingUpdateBody: Click to replace and restart (keeps current privileges)
+  pendingUpdateTooltip: League Akari (New build ready, right-click to restart)
+  restartAsAdmin: Restart as Administrator
+  restartAsAdminActive: Restart as Administrator (Active)
+  restoreClientWindow: Restore Client Window Position
+  clientOffscreenTitle: League Client Window Is Offscreen
+  clientOffscreenBody: Click to recenter the League client window on screen
   secondaryWindow: Secondary Window
   dev:
     toggleMainWindowDevtools: Toggle DevTools - Main Window
