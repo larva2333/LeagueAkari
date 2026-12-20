@@ -13,10 +13,54 @@ export class AutoSelectBenchController {
   ) {}
 
   watch() {
-    const { mobxUtils, state } = this._context
+    const { logger, mobxUtils, state } = this._context
 
     /** 记录英雄变动的时间现成 */
     const benchChampionCooldown = observable.box<Record<number, number> | null>(null)
+
+    const cancelDelayedBenchSwap = () => {
+      if (state.delayedBenchSwapTask) {
+        clearTimeout(state.delayedBenchSwapTask.timerId)
+        state.setDelayedBenchSwap(null)
+      }
+    }
+
+    // 离开英雄选择界面时重置本局保护状态
+    mobxUtils.reaction(
+      () => state.inChampSelect,
+      (inChampSelect) => {
+        if (!inChampSelect) {
+          cancelDelayedBenchSwap()
+          state.resetSessionBenchSwapGuard()
+        }
+      }
+    )
+
+    // 检测玩家在自动选人（subset-pick 或 bench-swap）确认拿到英雄后，是否手动更换了英雄
+    mobxUtils.reaction(
+      () => state.currentSessionChampionId,
+      (currentChampionId) => {
+        const autoTargetId = state.lastAutoSelectedChampionId
+        if (!autoTargetId || !currentChampionId) {
+          return
+        }
+
+        if (currentChampionId === autoTargetId) {
+          if (!state.autoSelectConfirmed) {
+            state.confirmAutoSelectedChampion()
+          }
+          return
+        }
+
+        if (state.autoSelectConfirmed && !state.manualBenchSwapOverride) {
+          state.setManualBenchSwapOverride(true)
+          cancelDelayedBenchSwap()
+          logger.info(
+            `Manual champion change detected after auto-select (${autoTargetId} -> ${currentChampionId}); pausing auto bench-swap for this session`
+          )
+        }
+      }
+    )
 
     const trackCooldown = (previous: Record<number, number> | null, current: number[]) => {
       const next: Record<number, number> = {}
@@ -48,6 +92,10 @@ export class AutoSelectBenchController {
     )
 
     const benchSwapContext = computed(() => {
+      if (state.manualBenchSwapOverride) {
+        return null
+      }
+
       const bench = benchChampionCooldown.get()
       if (!bench) {
         return null
@@ -146,10 +194,18 @@ export class AutoSelectBenchController {
           delayMs,
           finishAt: Date.now() + delayMs,
           startAt: state.delayedBenchSwap?.startAt ?? Date.now(),
-          timerId: setTimeout(
-            () => this._actionExecutor.benchSwap(id).finally(() => state.setDelayedBenchSwap(null)),
-            delayMs
-          )
+          timerId: setTimeout(() => {
+            state.recordAutoSelectedChampion(id)
+
+            void this._actionExecutor
+              .benchSwap(id)
+              .then((succeeded) => {
+                if (!succeeded) {
+                  state.clearAutoSelectedChampionIfMatches(id)
+                }
+              })
+              .finally(() => state.setDelayedBenchSwap(null))
+          }, delayMs)
         })
       }
     )

@@ -38,7 +38,7 @@ export class AutoSelectActionExecutor {
     }
   }
 
-  async pick(championId: number, actionId: number, completed?: boolean) {
+  async pick(championId: number, actionId: number, completed?: boolean): Promise<boolean> {
     const { leagueClient, logger } = this._context
 
     try {
@@ -49,6 +49,7 @@ export class AutoSelectActionExecutor {
         championId,
         completed
       })
+      return true
     } catch (error: any) {
       logger.warn(
         `Failed to pick champion ${this.championNameWithId(championId)} completed=${completed}`,
@@ -60,6 +61,7 @@ export class AutoSelectActionExecutor {
           reason: error.message
         })
       )
+      return false
     }
   }
 
@@ -80,14 +82,16 @@ export class AutoSelectActionExecutor {
     }
   }
 
-  async benchSwap(championId: number) {
+  async benchSwap(championId: number): Promise<boolean> {
     const { leagueClient, logger } = this._context
 
     try {
       logger.info(`Swapped champion: ${championId}`)
       await leagueClient.api.champSelect.benchSwap(championId)
+      return true
     } catch (error) {
       logger.warn(`Failed to swap champion`, error)
+      return false
     }
   }
 

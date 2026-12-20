@@ -357,13 +357,20 @@ export class AutoSelectBanPickController {
             delayMs: delayMs,
             startAt: state.delayedPick?.startAt ?? Date.now(),
             finishAt: Date.now() + delayMs,
-            timerId: setTimeout(
-              () =>
-                this._actionExecutor
-                  .pick(expectedPick.id, activeAction.id, completed)
-                  .finally(() => state.setDelayedPick(null)),
-              delayMs
-            )
+            timerId: setTimeout(() => {
+              if (completed) {
+                state.recordAutoSelectedChampion(expectedPick.id)
+              }
+
+              void this._actionExecutor
+                .pick(expectedPick.id, activeAction.id, completed)
+                .then((succeeded) => {
+                  if (completed && !succeeded) {
+                    state.clearAutoSelectedChampionIfMatches(expectedPick.id)
+                  }
+                })
+                .finally(() => state.setDelayedPick(null))
+            }, delayMs)
           })
         }
       }

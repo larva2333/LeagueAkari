@@ -513,8 +513,39 @@ export class AutoSelectState {
    */
   ongoingChampionSwapCreatedAt: number | null = null
 
+  /** 当前选人阶段内最近一次由自动选人/自动替换选中的英雄（含 subset-pick 与 bench-swap） */
+  lastAutoSelectedChampionId: number | null = null
+  autoSelectConfirmed = false
+  manualBenchSwapOverride = false
+
   setTemporarilyDisabled(value: boolean) {
     this.temporarilyDisabled = value
+  }
+
+  recordAutoSelectedChampion(championId: number) {
+    this.lastAutoSelectedChampionId = championId
+    this.autoSelectConfirmed = false
+  }
+
+  confirmAutoSelectedChampion() {
+    this.autoSelectConfirmed = true
+  }
+
+  clearAutoSelectedChampionIfMatches(championId: number) {
+    if (this.lastAutoSelectedChampionId === championId) {
+      this.lastAutoSelectedChampionId = null
+      this.autoSelectConfirmed = false
+    }
+  }
+
+  setManualBenchSwapOverride(value: boolean) {
+    this.manualBenchSwapOverride = value
+  }
+
+  resetSessionBenchSwapGuard() {
+    this.lastAutoSelectedChampionId = null
+    this.autoSelectConfirmed = false
+    this.manualBenchSwapOverride = false
   }
 
   setDelayedBan(config: DelayedBanPick | null) {
