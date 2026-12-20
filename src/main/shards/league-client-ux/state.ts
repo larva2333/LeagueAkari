@@ -3,6 +3,7 @@ import { makeAutoObservable, observableStruct } from 'mobx'
 
 export class LeagueClientUxSettings {
   useWmi = false
+  autoFocusTopmostClient = true
 
   constructor() {
     makeAutoObservable(this)
@@ -10,6 +11,10 @@ export class LeagueClientUxSettings {
 
   setUseWmi(s: boolean) {
     this.useWmi = s
+  }
+
+  setAutoFocusTopmostClient(enabled: boolean) {
+    this.autoFocusTopmostClient = enabled
   }
 }
 

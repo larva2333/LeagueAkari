@@ -141,6 +141,7 @@ titlebar:
     noticeSeeMore: See More
     github: Project GitHub
     secondaryWindow: $t(settings.multiWindow.secondaryWindow.title)
+    voiceAssistant: Voice Assistant (LolVoice)
     backgroundTasks: Background Tasks
     toggleTheme:
       toLight: Switch to Light
@@ -161,6 +162,9 @@ window:
     cancel: Cancel
 navigation:
   sidebar:
+    appInfo:
+      elevated: Running as administrator
+      standard: Standard permissions
     menu:
       match-history: Match History
       ongoing-game: Ongoing Game
@@ -219,3 +223,10 @@ secondaryWindow:
   minimize: Minimize
   pin: Pin
   unpin: Unpin
+  attachToClient: Merge into Game Window
+  detachFromClient: Exit Floating Mode
+  collapseOverlay: Collapse Overlay
+  expandOverlay: Expand Overlay
+  overlayDetails: Runes & Builds
+  hideOverlayDetails: Hide Details
+  showOverlayDetails: View Runes / Builds / Skills

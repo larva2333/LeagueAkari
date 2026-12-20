@@ -4,7 +4,8 @@ import { shallowReactive, shallowRef } from 'vue'
 
 export const useLeagueClientUxStore = defineStore('shard:league-client-ux-renderer', () => {
   const settings = shallowReactive({
-    useWmi: false
+    useWmi: false,
+    autoFocusTopmostClient: true
   })
 
   const launchedClients = shallowRef<UxCommandLine[]>([])

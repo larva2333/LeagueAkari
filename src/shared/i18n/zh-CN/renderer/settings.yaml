@@ -304,6 +304,9 @@ settings:
       showSkinSelector:
         label: 皮肤设置器
         description: 在选人助手中展示设置皮肤的快捷入口
+      attachToClient:
+        label: 合并到游戏窗口
+        description: 将副窗口作为紧凑浮窗贴合到游戏客户端窗口上方，减少遮挡，点击英雄可快速切换并展开符文、出装与加点推荐。
     ongoingGameWindow:
       title: 对局叠加窗口
       titleRequireAdmin: 对局叠加窗口 (管理员权限)
@@ -345,6 +348,20 @@ settings:
         description: 调整计时器时间时，反转方向。滑轮上移减少，下移增加
   misc:
     title: 其他
+    voiceAssistant:
+      title: 英雄语音助手（LolVoice）
+      launch:
+        label: 打开语音助手界面
+        description: 一键启动/唤醒您的原版 LolVoice.exe（完整保留界面、长按右 Alt、微信输入法、试听与全部替换规则）
+        button: 打开语音助手
+      executablePath:
+        label: 语音助手程序路径
+        description: 默认指向 C:\Users\lixia\cursor\lol-voice\LolVoice.exe
+    clientTopmostFocus:
+      title: 客户端置顶自动聚焦
+      enabled:
+        label: 强制置顶时自动聚焦客户端
+        description: 当英雄联盟客户端将自身设为置顶或强压在其他窗口上方时，自动对其执行一次聚焦，不再切回之前的窗口（仅 Windows，需管理员权限效果最佳）
     respawnTimer:
       title: 重生倒计时
       enabled:

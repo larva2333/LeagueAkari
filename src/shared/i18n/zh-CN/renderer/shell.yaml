@@ -140,6 +140,7 @@ titlebar:
     noticeSeeMore: 查看详情
     github: 项目主页
     secondaryWindow: $t(settings.multiWindow.secondaryWindow.title)
+    voiceAssistant: 语音助手（LolVoice）
     backgroundTasks: 后台任务
     toggleTheme:
       toLight: 切换至亮色
@@ -160,6 +161,9 @@ window:
     cancel: 取消
 navigation:
   sidebar:
+    appInfo:
+      elevated: 管理员权限运行
+      standard: 普通权限运行
     menu:
       match-history: 战绩
       ongoing-game: 对局
@@ -218,3 +222,10 @@ secondaryWindow:
   minimize: 最小化
   pin: 置顶
   unpin: 取消置顶
+  attachToClient: 合并到游戏窗口
+  detachFromClient: 退出浮窗模式
+  collapseOverlay: 收起浮窗
+  expandOverlay: 展开浮窗
+  overlayDetails: 符文与出装推荐
+  hideOverlayDetails: 收起推荐详情
+  showOverlayDetails: 查看符文/出装/加点

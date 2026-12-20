@@ -57,6 +57,18 @@
       {{ t('titlebar.actions.github') }}
     </NTooltip>
 
+    <!-- voice assistant -->
+    <NTooltip v-if="as.isWindows" :z-index="TITLE_BAR_TOOLTIP_Z_INDEX">
+      <template #trigger>
+        <div class="common-button-outer" @click="handleLaunchVoiceAssistant">
+          <div class="common-button-inner">
+            <NIcon><MicOutline /></NIcon>
+          </div>
+        </div>
+      </template>
+      {{ t('titlebar.actions.voiceAssistant') }}
+    </NTooltip>
+
     <!-- secondary window -->
     <HorizontalExpand :show="secondaryWindowStore.settings.enabled" class="h-full">
       <NTooltip :z-index="TITLE_BAR_TOOLTIP_Z_INDEX">
@@ -93,6 +105,8 @@
 import HorizontalExpand from '@renderer-shared/components/HorizontalExpand.vue'
 import { useInstance } from '@renderer-shared/shards'
 import { useAkariApiStore } from '@renderer-shared/shards/akari-api/store'
+import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
+import { VoiceAssistantRenderer } from '@renderer-shared/shards/voice-assistant'
 import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import {
   useMainWindowStore,
@@ -102,24 +116,34 @@ import { LEAGUE_AKARI_GITHUB } from '@shared/constants/common'
 import ThemePicker from '@main-window/components/theme-picker/ThemePicker.vue'
 import { Notification } from '@vicons/carbon'
 import { Window24Filled } from '@vicons/fluent'
-import { ColorPaletteOutline, LogoGithub } from '@vicons/ionicons5'
+import { ColorPaletteOutline, LogoGithub, MicOutline } from '@vicons/ionicons5'
 import { useTranslation } from 'i18next-vue'
-import { NBadge, NButton, NIcon, NPopover, NTooltip } from 'naive-ui'
+import { NBadge, NButton, NIcon, NPopover, NTooltip, useMessage } from 'naive-ui'
 import { computed, ref } from 'vue'
 
 import { SimpleNotificationsRenderer } from '@main-window/shards/simple-notifications'
 import { useSimpleNotificationsStore } from '@main-window/shards/simple-notifications/store'
 
 const { t } = useTranslation()
+const message = useMessage()
 
+const as = useAppCommonStore()
 const mws = useMainWindowStore()
 const secondaryWindowStore = useSecondaryWindowStore()
 const aks = useAkariApiStore()
 const sns = useSimpleNotificationsStore()
 const wm = useInstance(WindowManagerRenderer)
 const sn = useInstance(SimpleNotificationsRenderer)
+const va = useInstance(VoiceAssistantRenderer)
 
 const TITLE_BAR_TOOLTIP_Z_INDEX = 75000
+
+const handleLaunchVoiceAssistant = async () => {
+  const result = await va.launchExternal()
+  if (!result.ok && result.error) {
+    message.warning(result.error)
+  }
+}
 
 const handleShowSecondaryWindow = () => {
   wm.secondaryWindow.show()

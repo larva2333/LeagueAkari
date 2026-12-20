@@ -62,6 +62,25 @@
           />
         </SettingsRow>
       </SettingsSection>
+      <SettingsSection
+        v-if="as.isWindows"
+        setting-id="misc.client-topmost-focus"
+        :title="t('settings.misc.clientTopmostFocus.title')"
+      >
+        <SettingsRow
+          setting-id="misc.client-topmost-focus.enabled"
+          :label="t('settings.misc.clientTopmostFocus.enabled.label')"
+          :label-description="t('settings.misc.clientTopmostFocus.enabled.description')"
+          :label-width="400"
+        >
+          <NSwitch
+            size="small"
+            :value="lcuxs.settings.autoFocusTopmostClient"
+            @update:value="(val) => lcux.setAutoFocusTopmostClient(val)"
+          />
+        </SettingsRow>
+      </SettingsSection>
+      <VoiceAssistantSettings v-if="as.isWindows" />
     </div>
   </NScrollbar>
 </template>
@@ -73,11 +92,15 @@ import { useInstance } from '@renderer-shared/shards'
 import { useAkariNavigationStep } from '@renderer-shared/shards/akari-navigation'
 import { AppCommonRenderer } from '@renderer-shared/shards/app-common'
 import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
+import { LeagueClientUxRenderer } from '@renderer-shared/shards/league-client-ux'
+import { useLeagueClientUxStore } from '@renderer-shared/shards/league-client-ux/store'
 import { RespawnTimerRenderer } from '@renderer-shared/shards/respawn-timer'
 import { useRespawnTimerStore } from '@renderer-shared/shards/respawn-timer/store'
 import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { useWindowManagerStore } from '@renderer-shared/shards/window-manager/store'
 import { useTranslation } from 'i18next-vue'
+
+import VoiceAssistantSettings from './VoiceAssistantSettings.vue'
 import { NCollapseTransition, NScrollbar, NSwitch } from 'naive-ui'
 
 import { MISC_SETTINGS_NAVIGATION_STEP_KEY, type MiscSettingsNavigationPayload } from './navigation'
@@ -86,6 +109,8 @@ const { t } = useTranslation()
 
 const a = useInstance(AppCommonRenderer)
 const as = useAppCommonStore()
+const lcux = useInstance(LeagueClientUxRenderer)
+const lcuxs = useLeagueClientUxStore()
 const rts = useRespawnTimerStore()
 const rt = useInstance(RespawnTimerRenderer)
 

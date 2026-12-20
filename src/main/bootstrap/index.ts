@@ -37,6 +37,7 @@ import { SgpMain } from '@main/shards/sgp'
 import { StatisticsMain } from '@main/shards/statistics'
 import { StorageMain } from '@main/shards/storage'
 import { TrayMain } from '@main/shards/tray'
+import { VoiceAssistantMain } from '@main/shards/voice-assistant'
 import { WindowManagerMain } from '@main/shards/window-manager'
 import { DEEP_LINK_PROTOCOL } from '@main/utils/deep-link'
 import { AkariManager } from '@shared/akari-shard'
@@ -350,6 +351,7 @@ export function bootstrap() {
     manager.use(SavedPlayerMain)
     manager.use(SgpMain)
     manager.use(StatisticsMain)
+    manager.use(VoiceAssistantMain)
 
     // other
     manager.use(ExtraAssetsMain)

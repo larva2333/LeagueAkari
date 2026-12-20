@@ -32,6 +32,14 @@ export class LeagueClientUxRenderer {
     return this._context.settingUtils.set(LEAGUE_CLIENT_UX_MAIN_NAMESPACE, 'useWmi', enabled)
   }
 
+  setAutoFocusTopmostClient(enabled: boolean) {
+    return this._context.settingUtils.set(
+      LEAGUE_CLIENT_UX_MAIN_NAMESPACE,
+      'autoFocusTopmostClient',
+      enabled
+    )
+  }
+
   rebuildWmi() {
     return this._context.ipc.call(LEAGUE_CLIENT_UX_MAIN_NAMESPACE, 'rebuildWmi')
   }

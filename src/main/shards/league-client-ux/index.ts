@@ -10,6 +10,7 @@ import { AkariLogger, LoggerFactoryMain } from '../logger-factory'
 import { MobxUtilsMain } from '../mobx-utils'
 import { SettingFactoryMain } from '../setting-factory'
 import { SetterSettingService } from '../setting-factory/setter-setting-service'
+import { ClientTopmostFocusController } from './client-topmost-focus-controller'
 import {
   CLIENT_CMD_DEFAULT_POLL_INTERVAL as DEFAULT_POLL_INTERVAL,
   LEAGUE_CLIENT_UX_MAIN_NAMESPACE,
@@ -42,6 +43,7 @@ export class LeagueClientUxMain implements IAkariShardInitDispose {
   private readonly _context: LeagueClientUxMainContext
   private readonly _ipcHandlers: LeagueClientUxIpcHandlers
   private readonly _commandLineReader: LeagueClientUxCommandLineReader
+  private readonly _clientTopmostFocusController: ClientTopmostFocusController
 
   private _pollTimerId: NodeJS.Timeout | null = null
 
@@ -55,7 +57,11 @@ export class LeagueClientUxMain implements IAkariShardInitDispose {
     this._settingService = _settingFactory.register(
       LeagueClientUxMain.id,
       {
-        useWmi: { default: this.settings.useWmi, schema: z.boolean() }
+        useWmi: { default: this.settings.useWmi, schema: z.boolean() },
+        autoFocusTopmostClient: {
+          default: this.settings.autoFocusTopmostClient,
+          schema: z.boolean()
+        }
       },
       this.settings
     )
@@ -71,15 +77,18 @@ export class LeagueClientUxMain implements IAkariShardInitDispose {
     }
     this._ipcHandlers = new LeagueClientUxIpcHandlers(this._context, this)
     this._commandLineReader = new LeagueClientUxCommandLineReader(this._context)
+    this._clientTopmostFocusController = new ClientTopmostFocusController(this._context)
   }
 
   async onInit() {
     await this._setupState()
     this._watchExistingUx()
     this._ipcHandlers.register()
+    this._clientTopmostFocusController.watch()
   }
 
   async onDispose() {
+    this._clientTopmostFocusController.dispose()
     if (this._pollTimerId) {
       clearInterval(this._pollTimerId)
       this._pollTimerId = null
@@ -134,7 +143,10 @@ export class LeagueClientUxMain implements IAkariShardInitDispose {
   private async _setupState() {
     await this._settingService.applyToState()
 
-    this._mobxUtils.propSync(LeagueClientUxMain.id, 'settings', this.settings, ['useWmi'])
+    this._mobxUtils.propSync(LeagueClientUxMain.id, 'settings', this.settings, [
+      'useWmi',
+      'autoFocusTopmostClient'
+    ])
     this._mobxUtils.propSync(LeagueClientUxMain.id, 'state', this.state, [
       'launchedClients',
       'hasClientButNoCommandLine'

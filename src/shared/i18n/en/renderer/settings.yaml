@@ -306,6 +306,9 @@ settings:
       showSkinSelector:
         label: Skin Selector
         description: Display quick skin selection in the champion select assistant.
+      attachToClient:
+        label: Merge into Game Window
+        description: Attach the secondary window as a compact floating overlay aligned with the League client window. Click a champion to switch quickly and expand rune, build, and skill recommendations.
     ongoingGameWindow:
       title: Ongoing Game Overlay Window
       titleRequireAdmin: Ongoing Game Overlay Window (Admin Required)
@@ -347,6 +350,20 @@ settings:
         description: Reverse the direction of the timer adjustment. When the wheel is moved up, the time decreases, and when the wheel is moved down, the time increases. This only takes effect when the timer type is count-up mode.
   misc:
     title: Misc
+    voiceAssistant:
+      title: Hero Voice Assistant (LolVoice)
+      launch:
+        label: Open Voice Assistant UI
+        description: Launch or bring up your original LolVoice.exe with its full UI, right-Alt push-to-talk, WeType IME integration, test mode, and replacement rules.
+        button: Open Voice Assistant
+      executablePath:
+        label: Executable Path
+        description: Defaults to C:\Users\lixia\cursor\lol-voice\LolVoice.exe
+    clientTopmostFocus:
+      title: Client Topmost Auto-Focus
+      enabled:
+        label: Auto-focus client when forced topmost
+        description: When the League client forces itself topmost or above other windows while unfocused, focus it once instead of switching back to the previous window (Windows only, best when running as administrator).
     respawnTimer:
       title: Respawn Timer
       enabled:
