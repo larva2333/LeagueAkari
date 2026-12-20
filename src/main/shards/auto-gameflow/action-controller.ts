@@ -84,6 +84,14 @@ export class AutoGameflowActionController {
     } catch (error) {
       logger.warn(`Failed to play again`, error)
     }
+
+    // 额外关闭客户端结算统计页，避免后端已回到 Lobby 但前端界面仍停留在结算/弹出层
+    try {
+      await leagueClient.api.endOfGame.dismissStats()
+      logger.info('Dismissed end-of-game stats screen')
+    } catch (error) {
+      logger.warn(`Failed to dismiss end-of-game stats: ${formatError(error)}`)
+    }
   }
 
   private async _reconnect() {

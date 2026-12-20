@@ -128,22 +128,66 @@ export class AutoGameflowLobbyFlowController {
   }
 
   private _watchPreEndOfGame() {
-    const { leagueClient, logger, settings } = this._context
+    const { leagueClient, logger, mobxUtils, settings } = this._context
+
+    const completedEvents = new Set<string>()
+
+    const maybeCompleteSequenceEvent = async (name: string | undefined | null) => {
+      if (!name) {
+        return
+      }
+
+      logger.info(`PreEndOfGame currentSequenceEvent: ${name}`)
+
+      if (!settings.playAgainEnabled) {
+        return
+      }
+
+      // 荣誉投票由 HonorController 负责，避免跳过投票流程
+      if (name.toLowerCase().includes('honor')) {
+        return
+      }
+
+      if (completedEvents.has(name)) {
+        return
+      }
+
+      completedEvents.add(name)
+      logger.info(`PreEndOfGame currentSequenceEvent: ${name}, attempting to complete`)
+
+      try {
+        await leagueClient.api.preEndOfGame.complete(name)
+      } catch (error) {
+        completedEvents.delete(name)
+        logger.warn(`Failed to complete ${name}: ${formatError(error)}`)
+      }
+    }
 
     leagueClient.events.on('/lol-pre-end-of-game/v1/currentSequenceEvent', async (event) => {
-      if (event.data) {
-        // TODO: 暂时将 missions-celebration 合并到 play-again 逻辑设置下
-        if (settings.playAgainEnabled && event.data.name === 'missions-celebration') {
-          logger.info(
-            'PreEndOfGame currentSequenceEvent: missions-celebration, attempting to complete'
-          )
-          try {
-            await leagueClient.api.preEndOfGame.complete('missions-celebration')
-          } catch (error) {
-            logger.warn(`Failed to complete missions-celebration: ${formatError(error)}`)
-          }
-        }
-      }
+      await maybeCompleteSequenceEvent(event.data?.name)
     })
+
+    // 进入结算阶段时重置去重集合，并主动查询一次当前卡住的弹窗事件
+    mobxUtils.reaction(
+      () => [leagueClient.data.gameflow.phase, settings.playAgainEnabled] as const,
+      async ([phase, enabled]) => {
+        if (phase !== 'PreEndOfGame' && phase !== 'EndOfGame') {
+          completedEvents.clear()
+          return
+        }
+
+        if (!enabled || phase !== 'PreEndOfGame') {
+          return
+        }
+
+        try {
+          const response = await leagueClient.api.preEndOfGame.getCurrentSequenceEvent()
+          await maybeCompleteSequenceEvent(response.data?.name)
+        } catch {
+          // 当前无进行中的结算前事件时 LCU 可能返回 404，忽略即可
+        }
+      },
+      { equals: compareShallow }
+    )
   }
 }
