@@ -143,8 +143,8 @@ export class AutoGameflowLobbyFlowController {
         return
       }
 
-      // 荣誉投票由 HonorController 负责，避免跳过投票流程
-      if (name.toLowerCase().includes('honor')) {
+      // 仅荣誉投票本身由 HonorController 负责；其他 honor-* 奖励/升级通知应自动完成
+      if (name === 'honor-vote') {
         return
       }
 
@@ -173,6 +173,9 @@ export class AutoGameflowLobbyFlowController {
       async ([phase, enabled]) => {
         if (phase !== 'PreEndOfGame' && phase !== 'EndOfGame') {
           completedEvents.clear()
+          if (enabled && phase === 'Lobby') {
+            await this._actionController.ackHonorPopups()
+          }
           return
         }
 

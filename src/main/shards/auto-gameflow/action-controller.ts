@@ -75,6 +75,18 @@ export class AutoGameflowActionController {
     state.clearAutoAccept()
   }
 
+  async ackHonorPopups() {
+    const { leagueClient } = this._context
+
+    // 确认荣誉等级变动/奖励发放等弹窗（如 5 级荣誉「GG <3」），无待确认项时忽略失败
+    await Promise.allSettled([
+      leagueClient.api.honor.ackRewardGranted(),
+      leagueClient.api.honor.ackLevelChange(),
+      leagueClient.api.honor.ackLateRecognition(),
+      leagueClient.api.honor.ackMutualHonor()
+    ])
+  }
+
   private async _playAgain() {
     const { leagueClient, logger } = this._context
 
@@ -92,6 +104,8 @@ export class AutoGameflowActionController {
     } catch (error) {
       logger.warn(`Failed to dismiss end-of-game stats: ${formatError(error)}`)
     }
+
+    await this.ackHonorPopups()
   }
 
   private async _reconnect() {
