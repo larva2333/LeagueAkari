@@ -1,183 +1,148 @@
 <template>
   <div class="@container overflow-hidden rounded border border-solid" :class="tone.borderClass">
-    <!-- header -->
-    <div class="box-border flex h-8 items-center gap-4 p-2 text-xs" :class="tone.headerClass">
-      <!-- team name -->
-      <div class="flex items-center gap-1">
-        <div
-          class="text-xs font-bold"
-          :class="{
-            'text-blue-700 dark:text-blue-300': team.winResult === 'win',
-            'text-red-700 dark:text-red-300': team.winResult === 'loss',
-            'text-la-fg/80': team.winResult === 'remake' || team.winResult === 'abort'
-          }"
-        >
-          {{
-            gameResultName(
-              team.subteamPlacement,
-              team.winResult,
-              team.isSurrender,
-              resources.runtime.locale
-            )
-          }}
+    <!-- header with aligned numeric column titles -->
+    <div
+      class="box-border flex h-8 items-center justify-between gap-2 px-2.5 text-xs"
+      :class="tone.headerClass"
+    >
+      <!-- team summary -->
+      <div class="flex min-w-0 items-center gap-3">
+        <div class="flex shrink-0 items-center gap-1">
+          <div
+            class="text-xs font-bold"
+            :class="{
+              'text-sky-700 dark:text-sky-300': team.winResult === 'win',
+              'text-rose-700 dark:text-rose-300': team.winResult === 'loss',
+              'text-la-fg/80': team.winResult === 'remake' || team.winResult === 'abort'
+            }"
+          >
+            {{
+              gameResultName(
+                team.subteamPlacement,
+                team.winResult,
+                team.isSurrender,
+                resources.runtime.locale
+              )
+            }}
+          </div>
+          <span class="text-la-fg/60 hidden @[780px]:inline">{{ teamName(teamIdentifier) }}</span>
         </div>
-        <div>{{ teamName(teamIdentifier) }}</div>
-      </div>
 
-      <!-- team kda -->
-      <div class="text-la-fg/80 text-xs">
-        {{ team.totalKills }}/{{ team.totalDeaths }}/{{ team.totalAssists }}
-      </div>
+        <div class="text-la-fg/80 shrink-0 text-xs [font-variant-numeric:tabular-nums]">
+          {{ team.totalKills }} / {{ team.totalDeaths }} / {{ team.totalAssists }}
+        </div>
 
-      <div class="text-la-fg/80 text-xs">
-        {{ team.totalGoldEarned.toLocaleString() }}
-      </div>
+        <div class="text-la-fg/65 shrink-0 text-xs [font-variant-numeric:tabular-nums]">
+          {{ (team.totalGoldEarned / 1000).toFixed(1) }}k
+        </div>
 
-      <!-- objective -->
-      <div v-if="team.teamInfo" class="flex gap-2">
-        <div
-          class="text-la-fg/60 flex items-center gap-1"
-          :title="t('matchCard.teamTable.objectives.tower')"
-        >
-          <Tower class="size-3.5" />
-          <span>{{ team.teamInfo.objectives.tower.kills }}</span>
-        </div>
-        <div
-          class="text-la-fg/60 flex items-center gap-1"
-          :title="t('matchCard.teamTable.objectives.inhibitor')"
-        >
-          <Inhibitor class="size-3.5" />
-          <span>{{ team.teamInfo.objectives.inhibitor.kills }}</span>
-        </div>
-        <div
-          class="text-la-fg/60 flex items-center gap-1"
-          :title="t('matchCard.teamTable.objectives.dragon')"
-        >
-          <Dragon class="size-3.5" />
-          <span>{{ team.teamInfo.objectives.dragon.kills }}</span>
-        </div>
-        <div
-          class="text-la-fg/60 flex items-center gap-1"
-          :title="t('matchCard.teamTable.objectives.baron')"
-        >
-          <Baron class="size-3.5" />
-          <span>{{ team.teamInfo.objectives.baron.kills }}</span>
-        </div>
-        <div
-          class="text-la-fg/60 flex items-center gap-1"
-          :title="t('matchCard.teamTable.objectives.voidGrub')"
-        >
-          <VoidGrub class="size-3.5" />
-          <span>{{ team.teamInfo.objectives.horde.kills }}</span>
-        </div>
-        <div
-          class="text-la-fg/60 flex items-center gap-1"
-          :title="t('matchCard.teamTable.objectives.riftHerald')"
-        >
-          <RiftHerald class="size-3.5" />
-          <span>{{ team.teamInfo.objectives.riftHerald.kills }}</span>
-        </div>
-        <div
-          class="text-la-fg/60 flex items-center gap-1"
-          :title="t('matchCard.teamTable.objectives.atakhan')"
-          v-if="someTeamHasAtakhan && team.teamInfo.objectives.atakhan"
-        >
-          <Atakhan class="size-3.5" />
-          <span>{{ team.teamInfo.objectives.atakhan.kills }}</span>
+        <!-- core objectives -->
+        <div v-if="team.teamInfo" class="hidden items-center gap-2 @[680px]:flex">
+          <div
+            class="text-la-fg/60 flex items-center gap-0.5"
+            :title="t('matchCard.teamTable.objectives.tower')"
+          >
+            <Tower class="size-3.5" />
+            <span>{{ team.teamInfo.objectives.tower.kills }}</span>
+          </div>
+          <div
+            class="text-la-fg/60 flex items-center gap-0.5"
+            :title="t('matchCard.teamTable.objectives.inhibitor')"
+          >
+            <Inhibitor class="size-3.5" />
+            <span>{{ team.teamInfo.objectives.inhibitor.kills }}</span>
+          </div>
+          <div
+            class="text-la-fg/60 flex items-center gap-0.5"
+            :title="t('matchCard.teamTable.objectives.dragon')"
+          >
+            <Dragon class="size-3.5" />
+            <span>{{ team.teamInfo.objectives.dragon.kills }}</span>
+          </div>
+          <div
+            class="text-la-fg/60 flex items-center gap-0.5"
+            :title="t('matchCard.teamTable.objectives.baron')"
+          >
+            <Baron class="size-3.5" />
+            <span>{{ team.teamInfo.objectives.baron.kills }}</span>
+          </div>
         </div>
       </div>
 
-      <!-- bans -->
-      <div class="ml-auto flex" v-if="team.teamInfo && team.teamInfo.bans.length > 0">
-        <div class="text-la-fg/60 mr-1 text-xs">
-          {{ t('matchCard.teamTable.bans') }}
-        </div>
-        <div class="flex gap-0.5">
-          <ChampionIcon
-            v-for="ban in team.teamInfo.bans.slice(0, 5)"
-            :key="ban.championId"
-            :champion-id="ban.championId"
-            class="size-4 rounded-xs"
-          />
-          <NPopover v-if="team.teamInfo.bans.length > 5">
-            <template #trigger>
-              <div class="text-la-fg/60 text-xs">+{{ team.teamInfo.bans.length - 5 }}</div>
-            </template>
-            <div class="flex gap-0.5">
-              <ChampionIcon
-                v-for="ban in team.teamInfo.bans.slice(5)"
-                :key="ban.championId"
-                :champion-id="ban.championId"
-                class="size-4 rounded-xs"
-              />
-            </div>
-          </NPopover>
-        </div>
+      <!-- column headers (aligned with numeric columns below) -->
+      <div class="text-la-fg/60 flex shrink-0 items-center gap-2 text-[11px] font-medium">
+        <div class="w-20 text-center">KDA</div>
+        <div class="w-12 text-right">金钱</div>
+        <div class="w-14 text-right">英雄伤害</div>
+        <div class="w-14 text-right">承受伤害</div>
+        <div class="w-11 text-right">评分</div>
       </div>
     </div>
 
-    <!-- players -->
+    <!-- players (uniform h-14 height so Overview and Details tabs align perfectly) -->
     <div
       v-for="participant in teamParticipants"
       :key="participant.puuid"
-      :class="{
-        'bg-la-tint/5 bg-clip-padding': participant.puuid === puuid
-      }"
-      class="border-t-la-line/5 box-border flex h-12 items-center justify-between border-t border-r-0 border-b-0 border-l-0 border-solid px-2 py-1"
+      :class="
+        participant.puuid === puuid
+          ? 'bg-sky-500/8 shadow-[inset_2px_0_0_0_var(--color-sky-500)] dark:bg-sky-400/10 dark:shadow-[inset_2px_0_0_0_var(--color-sky-400)]'
+          : ''
+      "
+      class="border-t-la-line/5 box-border flex h-14 items-center justify-between gap-2 border-t border-r-0 border-b-0 border-l-0 border-solid px-2.5"
     >
-      <!-- name line -->
-      <div class="flex max-w-66 min-w-0 flex-1 items-center gap-1">
-        <!-- left champion icon -->
+      <!-- left cluster: avatar + name/achievements + spells + items + augments -->
+      <div class="flex min-w-0 flex-1 items-center gap-2">
+        <!-- avatar + MVP/SVP below avatar -->
         <NPopover placement="right">
           <template #trigger>
-            <div class="relative size-8 cursor-pointer">
-              <ChampionIcon :champion-id="participant.championId" class="size-full!" round />
+            <div class="relative flex w-9 shrink-0 cursor-pointer flex-col items-center">
+              <div class="relative size-9">
+                <ChampionIcon :champion-id="participant.championId" class="size-full! rounded-xs" />
 
-              <div
-                class="absolute right-0 -bottom-1 rounded-full bg-black/70 p-0.5 text-[10px] leading-none text-white/80 dark:bg-black/50"
-              >
-                {{ participant.level }}
+                <div
+                  class="absolute right-0 bottom-0 rounded-tl-xs bg-black/75 px-0.5 text-[9px] leading-tight text-white/90"
+                >
+                  {{ participant.level }}
+                </div>
               </div>
+
+              <span
+                v-if="matchBadges[participant.puuid]"
+                class="mt-0.5 box-border inline-flex h-3.5 items-center justify-center rounded-xs border border-solid px-1 font-[Arial,Helvetica,sans-serif] text-[10px] leading-none font-black tracking-wide"
+                :class="
+                  matchBadges[participant.puuid] === 'mvp'
+                    ? 'border-transparent bg-yellow-300 text-zinc-950 shadow-[0_0_6px_rgba(253,224,71,0.5)]'
+                    : 'border-black/15 bg-white text-zinc-950 shadow-xs'
+                "
+              >
+                {{ matchBadges[participant.puuid].toUpperCase() }}
+              </span>
             </div>
           </template>
           <RadarChart :puuid="participant.puuid" />
         </NPopover>
 
-        <!-- spells -->
-        <div v-if="participant.spells[0] || participant.spells[1]" class="flex flex-col gap-0.5">
-          <SummonerSpellDisplay
-            v-for="spell in participant.spells"
-            :key="spell"
-            :spell-id="spell"
-            :size="16"
-          />
-        </div>
-
-        <!-- runes (if exists, ml -0.5rem) -->
-        <div
-          v-if="
-            participant.perks.styles[0]?.selections[0]?.perk ||
-            participant.perks.styles[1]?.selections[0]?.perk
-          "
-          class="-ml-0.5 flex flex-col gap-0.5"
-        >
-          <PerkDisplay :perk-id="participant.perks.styles[0]?.selections[0]?.perk" :size="16" />
-          <PerkstyleDisplay :perkstyle-id="participant.perks.styles[1]?.style" :size="16" />
-        </div>
-
-        <!-- name & position -->
-        <div class="flex min-w-0 flex-1 flex-col">
+        <!-- name + WeGame-style achievement icons (no double kill) -->
+        <div class="flex w-32 shrink-0 flex-col justify-center gap-0.5 @[900px]:w-36">
           <NTooltip>
             <template #trigger>
               <div
-                class="flex cursor-pointer items-center gap-1 text-xs"
+                class="flex cursor-pointer items-center gap-1 text-xs leading-tight"
                 @click="navigateToSummonerByPuuid(participant.puuid)"
                 @mousedown="handleMouseDown"
                 @mouseup="handleMouseUp($event, participant.puuid)"
-                :class="{ 'text-la-fg font-bold': participant.puuid === puuid }"
+                :class="
+                  matchBadges[participant.puuid] === 'mvp'
+                    ? 'font-bold text-amber-500 dark:text-yellow-300'
+                    : matchBadges[participant.puuid] === 'svp'
+                      ? 'font-bold text-indigo-700 dark:text-sky-300'
+                      : participant.puuid === puuid
+                        ? 'text-la-fg font-bold'
+                        : ''
+                "
               >
                 <NIcon
-                  class="text-la-fg/80"
+                  class="text-la-fg/80 shrink-0"
                   v-if="!participant.puuid || participant.puuid === EMPTY_PUUID"
                 >
                   <Robot />
@@ -204,96 +169,126 @@
               <span class="font-bold">{{ resources.champions.name(participant.championId) }}</span>
             </div>
           </NTooltip>
-          <div
-            v-if="participant.position && participant.position.toLowerCase() !== 'invalid'"
-            class="text-la-fg/60 flex items-center gap-1 text-[11px]"
+
+          <AchievementIcons :badges="achievementBadges[participant.puuid] ?? []" />
+        </div>
+
+        <!-- spells -->
+        <div
+          v-if="participant.spells[0] || participant.spells[1]"
+          class="flex shrink-0 flex-col gap-0.5"
+        >
+          <SummonerSpellDisplay
+            v-for="spell in participant.spells"
+            :key="spell"
+            :spell-id="spell"
+            :size="16"
+          />
+        </div>
+
+        <!-- items (enlarged 24px) -->
+        <div class="flex shrink-0 items-center gap-0.5">
+          <ItemDisplay
+            :item-id="item"
+            :size="24"
+            v-for="(item, index) in participant.items.slice(0, 7)"
+            :is-trinket="index === participant.items.length - 1"
+            :key="index"
+          />
+
+          <ItemDisplay v-if="hasRoleBoundItems" :item-id="participant.roleBoundItem" :size="24" />
+        </div>
+
+        <!-- augments (enlarged 24px on wide view, compact 20px on narrower view) -->
+        <div v-if="augmentSlots" class="flex shrink-0 items-center gap-0.5">
+          <AugmentDisplay
+            v-for="(aug, index) in participant.augments.slice(0, augmentSlots)"
+            :key="index"
+            :augment-id="aug"
+            :size="20"
+            class="@[880px]:size-6!"
+          />
+        </div>
+      </div>
+
+      <!-- right cluster: plain numeric columns (no progress bars) -->
+      <div class="flex shrink-0 items-center gap-2 text-sm [font-variant-numeric:tabular-nums]">
+        <!-- KDA -->
+        <div class="w-20 text-center">
+          <span
+            :class="
+              participant.kills === teamMaxKills && teamMaxKills > 0
+                ? 'font-bold text-rose-600 dark:text-rose-400'
+                : 'text-la-fg/90'
+            "
           >
-            <span>{{ position(participant.position) }}</span>
-          </div>
+            {{ participant.kills }}
+          </span>
+          <span class="text-la-fg/40 mx-0.5">/</span>
+          <span class="text-la-fg/75">{{ participant.deaths }}</span>
+          <span class="text-la-fg/40 mx-0.5">/</span>
+          <span
+            :class="
+              participant.assists === teamMaxAssists && teamMaxAssists > 0
+                ? 'font-bold text-rose-600 dark:text-rose-400'
+                : 'text-la-fg/90'
+            "
+          >
+            {{ participant.assists }}
+          </span>
         </div>
-      </div>
 
-      <!-- kda -->
-      <div class="w-25 shrink-0 text-center">
-        <div class="text-xs">
-          {{ participant.kills }}/{{ participant.deaths }}/{{ participant.assists }} ({{
-            (participant.killParticipation * 100).toFixed(0)
-          }}%)
+        <!-- Gold -->
+        <div
+          class="w-12 text-right"
+          :class="
+            participant.goldEarned === teamMaxGold && teamMaxGold > 0
+              ? 'font-bold text-rose-600 dark:text-rose-400'
+              : 'text-la-fg/85'
+          "
+        >
+          {{ formatCompactNumber(participant.goldEarned) }}
         </div>
-        <div class="text-la-fg/60 text-[11px]">{{ participant.kda.toFixed(2) }} KDA</div>
-      </div>
 
-      <!-- augments -->
-      <div
-        v-if="augmentSlots"
-        class="grid w-16 shrink-0 grid-cols-[repeat(3,max-content)] justify-center gap-0.5 @[864px]:flex"
-        :class="augmentSlots === 6 ? '@[864px]:w-34' : '@[864px]:w-28'"
-      >
-        <AugmentDisplay
-          v-for="(aug, index) in participant.augments.slice(0, augmentSlots)"
-          :key="index"
-          :augment-id="aug"
-          :size="18"
-          class="@[864px]:size-5!"
-        />
-      </div>
-
-      <!-- dmg dealt / dmg taken -->
-      <div class="flex w-30 shrink-0 justify-center gap-2">
-        <DamageBarWithPopover
-          :total-damage="participant.totalDamageDealtToChampions"
-          :team-total-damage="team.totalDamageDealtToChampions"
-          :physical-damage="participant.physicalDamageDealtToChampions"
-          :magic-damage="participant.magicDamageDealtToChampions"
-          :true-damage="participant.trueDamageDealtToChampions"
-          :baseline-damage="teams.allTeamStats.maxDamageDealtToChampions"
-        />
-        <DamageBarWithPopover
-          metric="taken"
-          :total-damage="participant.totalDamageTaken"
-          :team-total-damage="team.totalDamageTaken"
-          :physical-damage="participant.physicalDamageTaken"
-          :magic-damage="participant.magicDamageTaken"
-          :true-damage="participant.trueDamageTaken"
-          :baseline-damage="teams.allTeamStats.maxDamageTaken"
-        />
-      </div>
-
-      <!-- cs -->
-      <div
-        class="hidden w-14 shrink-0 text-center"
-        :class="augmentSlots ? '@[740px]:block' : '@[700px]:block'"
-      >
-        <div class="text-xs">{{ participant.cs }} {{ t('matchCard.teamTable.cs') }}</div>
-        <div class="text-la-fg/60 text-[11px]">
-          {{ (participant.cs / (basicInfo.gameDuration / 60)).toFixed(1) }}
-          {{ t('matchCard.teamTable.perMinuteSuffix') }}
+        <!-- Damage Dealt to Champions -->
+        <div
+          class="w-14 text-right"
+          :class="
+            participant.totalDamageDealtToChampions === teamMaxDamageDealt && teamMaxDamageDealt > 0
+              ? 'font-bold text-rose-600 dark:text-rose-400'
+              : 'text-la-fg/85'
+          "
+          :title="participant.totalDamageDealtToChampions.toLocaleString()"
+        >
+          {{ formatCompactNumber(participant.totalDamageDealtToChampions) }}
         </div>
-      </div>
 
-      <!-- gold -->
-      <div class="w-18 shrink-0 text-center" :class="{ 'hidden @[700px]:block': augmentSlots }">
-        <div class="text-xs">{{ participant.goldEarned.toLocaleString() }}</div>
-        <div class="text-la-fg/60 text-[11px]">
-          {{ (participant.goldEarned / (basicInfo.gameDuration / 60)).toFixed(1) }}
-          {{ t('matchCard.teamTable.perMinuteSuffix') }}
+        <!-- Damage Taken -->
+        <div
+          class="w-14 text-right"
+          :class="
+            participant.totalDamageTaken === teamMaxDamageTaken && teamMaxDamageTaken > 0
+              ? 'font-bold text-sky-600 dark:text-sky-400'
+              : 'text-la-fg/85'
+          "
+          :title="participant.totalDamageTaken.toLocaleString()"
+        >
+          {{ formatCompactNumber(participant.totalDamageTaken) }}
         </div>
-      </div>
 
-      <!-- items -->
-      <div
-        class="flex shrink-0 justify-center gap-0.5"
-        :class="hasRoleBoundItems ? 'w-45' : 'w-40'"
-      >
-        <ItemDisplay
-          :item-id="item"
-          :size="20"
-          v-for="(item, index) in participant.items.slice(0, 7)"
-          :is-trinket="index === participant.items.length - 1"
-          :key="index"
-        />
-
-        <ItemDisplay v-if="hasRoleBoundItems" :item-id="participant.roleBoundItem" :size="20" />
+        <!-- Score (local heuristic matching MVP / SVP) -->
+        <div
+          class="w-11 text-right font-semibold"
+          :class="
+            matchBadges[participant.puuid] === 'mvp'
+              ? 'font-bold text-amber-500 dark:text-yellow-300'
+              : matchBadges[participant.puuid] === 'svp'
+                ? 'font-bold text-indigo-700 dark:text-sky-300'
+                : 'text-la-fg/85'
+          "
+        >
+          {{ (matchScores[participant.puuid] ?? 0).toFixed(1) }}
+        </div>
       </div>
     </div>
   </div>
@@ -303,8 +298,6 @@
 import AugmentDisplay from '@renderer-shared/components/widgets/AugmentDisplay.vue'
 import ChampionIcon from '@renderer-shared/components/widgets/ChampionIcon.vue'
 import ItemDisplay from '@renderer-shared/components/widgets/ItemDisplay.vue'
-import PerkDisplay from '@renderer-shared/components/widgets/PerkDisplay.vue'
-import PerkstyleDisplay from '@renderer-shared/components/widgets/PerkstyleDisplay.vue'
 import SummonerSpellDisplay from '@renderer-shared/components/widgets/SummonerSpellDisplay.vue'
 import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
 import { EMPTY_PUUID } from '@shared/constants/common'
@@ -314,15 +307,13 @@ import { NIcon, NPopover, NTooltip } from 'naive-ui'
 import { computed } from 'vue'
 
 import { useMatchCard } from '../context'
-import Atakhan from '../icons/Atakhan.vue'
 import Baron from '../icons/Baron.vue'
 import Dragon from '../icons/Dragon.vue'
 import Inhibitor from '../icons/Inhibitor.vue'
-import RiftHerald from '../icons/RiftHerald.vue'
 import Tower from '../icons/Tower.vue'
-import VoidGrub from '../icons/VoidGrub.vue'
-import { useGameResultName, usePosition, useTeamName } from '../utils/text'
-import DamageBarWithPopover from './DamageBarWithPopover.vue'
+import { computeAchievementBadges, computeMatchBadges, computeMatchScores } from '../utils/badges'
+import { useGameResultName, useTeamName } from '../utils/text'
+import AchievementIcons from './AchievementIcons.vue'
 import RadarChart from './RadarChart.vue'
 
 const resources = useAkariResourceProvider()
@@ -331,15 +322,15 @@ const { t } = useTranslation()
 const tone = computed(() => {
   const k = team.value.winResult
   const borderClass = {
-    win: 'dark:border-blue-200/10 border-blue-600/10',
-    loss: 'dark:border-red-300/10 border-red-700/10',
+    win: 'dark:border-sky-300/12 border-sky-600/15',
+    loss: 'dark:border-rose-300/12 border-rose-700/15',
     remake: 'border-la-line/10',
     abort: 'border-la-line/10'
   }[k]
 
   const headerClass = {
-    win: 'dark:bg-blue-200/10 bg-blue-600/10',
-    loss: 'dark:bg-red-300/10 bg-red-700/10',
+    win: 'dark:bg-sky-300/10 bg-sky-600/10',
+    loss: 'dark:bg-rose-300/10 bg-rose-700/10',
     remake: 'bg-la-tint/10',
     abort: 'bg-la-tint/10'
   }[k]
@@ -353,23 +344,44 @@ const { teamIdentifier, augmentSlots, hasRoleBoundItems } = defineProps<{
   hasRoleBoundItems: boolean
 }>()
 
-const { basicInfo, teams, participants, puuid, hidePrivacy, navigateToSummonerByPuuid } =
-  useMatchCard()
+const { teams, participants, puuid, hidePrivacy, navigateToSummonerByPuuid } = useMatchCard()
 
 const team = computed(() => {
   return teams.value.teamStatMap[teamIdentifier]
 })
 
-// 版本更新后，这个野怪被移除了
-const someTeamHasAtakhan = computed(() => {
-  return teams.value.teamStatsArr.some(
-    (t) => t.teamInfo?.objectives.atakhan && (t.teamInfo.objectives.atakhan.kills || 0) > 0
-  )
-})
-
 const teamParticipants = computed(() => {
   return participants.value.filter((p) => p.teamIdentifier === teamIdentifier)
 })
+
+const teamMaxKills = computed(() => Math.max(0, ...teamParticipants.value.map((p) => p.kills)))
+const teamMaxAssists = computed(() => Math.max(0, ...teamParticipants.value.map((p) => p.assists)))
+const teamMaxGold = computed(() => Math.max(0, ...teamParticipants.value.map((p) => p.goldEarned)))
+const teamMaxDamageDealt = computed(() =>
+  Math.max(0, ...teamParticipants.value.map((p) => p.totalDamageDealtToChampions))
+)
+const teamMaxDamageTaken = computed(() =>
+  Math.max(0, ...teamParticipants.value.map((p) => p.totalDamageTaken))
+)
+
+const matchBadges = computed(() => {
+  return computeMatchBadges(participants.value, teams.value.teamStatMap)
+})
+
+const matchScores = computed(() => {
+  return computeMatchScores(participants.value, teams.value.teamStatMap)
+})
+
+const achievementBadges = computed(() => {
+  return computeAchievementBadges(participants.value)
+})
+
+const formatCompactNumber = (value: number) => {
+  if (value >= 1000) {
+    return `${(value / 1000).toFixed(1)}k`
+  }
+  return String(Math.round(value))
+}
 
 const handleMouseDown = (event: MouseEvent) => {
   if (event.button === 1) {
@@ -385,5 +397,4 @@ const handleMouseUp = (event: MouseEvent, puuid: string) => {
 
 const teamName = useTeamName()
 const gameResultName = useGameResultName()
-const position = usePosition()
 </script>

@@ -78,7 +78,7 @@ matchCard:
     teamAvg: 队伍平均
   tabs:
     summary: 总览
-    details: 详尽表格
+    details: 进阶数据
     runes: 符文
     events: 事件
     builds: 构建

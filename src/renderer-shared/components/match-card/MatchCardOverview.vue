@@ -1,9 +1,10 @@
 <template>
   <div
     v-if="participant && team"
-    class="transition-width bg-la-card @container relative box-border flex w-full overflow-hidden rounded border border-solid select-none"
+    class="transition-width bg-la-card @container relative box-border flex w-full cursor-pointer overflow-hidden rounded border border-solid select-none"
     :class="cardBorderClass"
     :style="{ height: `${MATCH_CARD_COLLAPSED_HEIGHT_PX}px` }"
+    @click="$emit('toggle-expand')"
   >
     <!-- main content -->
     <div class="z-1 flex min-w-0 flex-1 gap-2 px-4 py-1">
@@ -13,10 +14,10 @@
         <div class="flex h-12 gap-2">
           <!-- champion icon -->
           <div class="flex w-17.5 shrink-0 items-center">
-            <div class="relative" :class="{ contents: !shouldShowCrown && !participant.position }">
+            <div class="relative -left-0.5 size-11">
               <ChampionIcon
                 :champion-id="participant.championId"
-                class="relative -left-0.5 box-border size-11 rounded-lg border-2 border-solid"
+                class="box-border size-11 rounded-lg border-2 border-solid"
                 :class="{
                   'border-la-match-card-win-border/80': winStyleType === 'win',
                   'border-la-match-card-loss-border/80': winStyleType === 'loss',
@@ -27,7 +28,7 @@
               <!-- top1 头顶上方的皇冠 -->
               <div
                 v-if="shouldShowCrown"
-                class="absolute top-0 left-[calc(50%-2px)] -translate-x-1/2 -translate-y-1/2"
+                class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2"
               >
                 <NIcon class="text-orange-600 dark:text-yellow-500">
                   <Crown />
@@ -44,6 +45,19 @@
                   class="text-5 block! text-white/80"
                 />
               </div>
+
+              <!-- MVP / SVP badge centered and flush with bottom of avatar -->
+              <span
+                v-if="selfMatchBadge"
+                class="pointer-events-none absolute bottom-0 left-1/2 z-10 box-border inline-flex h-3.5 -translate-x-1/2 items-center justify-center rounded-t-xs rounded-b-sm border border-solid px-1 font-[Arial,Helvetica,sans-serif] text-[10px] leading-none font-black tracking-wide whitespace-nowrap"
+                :class="
+                  selfMatchBadge === 'mvp'
+                    ? 'border-transparent bg-yellow-300 text-zinc-950 shadow-[0_0_6px_rgba(253,224,71,0.5)]'
+                    : 'border-black/15 bg-white text-zinc-950 shadow-xs'
+                "
+              >
+                {{ selfMatchBadge.toUpperCase() }}
+              </span>
             </div>
           </div>
 
@@ -272,7 +286,7 @@
                     'text-la-fg/90 font-bold': player.puuid === puuid,
                     'text-la-fg/80': player.puuid !== puuid
                   }"
-                  @click="navigateToSummonerByPuuid(player.puuid)"
+                  @click.stop="navigateToSummonerByPuuid(player.puuid)"
                   @mousedown="handleMouseDown"
                   @mouseup="handleMouseUp($event, player.puuid)"
                 >
@@ -332,7 +346,7 @@
                     'text-la-fg/90 font-bold': player.puuid === puuid,
                     'text-la-fg/80': player.puuid !== puuid
                   }"
-                  @click="navigateToSummonerByPuuid(player.puuid)"
+                  @click.stop="navigateToSummonerByPuuid(player.puuid)"
                   @mousedown="handleMouseDown"
                   @mouseup="handleMouseUp($event, player.puuid)"
                 >
@@ -373,7 +387,7 @@
             <template #trigger>
               <div
                 class="relative cursor-pointer transition-[filter] hover:brightness-110"
-                @click="navigateToSummonerByPuuid(player.puuid)"
+                @click.stop="navigateToSummonerByPuuid(player.puuid)"
                 @mousedown="handleMouseDown"
                 @mouseup="handleMouseUp($event, player.puuid)"
               >
@@ -404,7 +418,7 @@
 
     <!-- right-end expand icon -->
     <div
-      @click="$emit('toggle-expand')"
+      @click.stop="$emit('toggle-expand')"
       class="border-l-la-line/10 hover:bg-la-tint/5 active:bg-la-tint/5 hover:dark:bg-la-tint/10 bg-la-card/20 dark:bg-la-tint/5 z-1 flex w-8 cursor-pointer items-center justify-center border-t-0 border-r-0 border-b-0 border-l border-solid transition-colors"
     >
       <NIcon
@@ -449,6 +463,7 @@ import PerkstyleDisplay from '../widgets/PerkstyleDisplay.vue'
 import SummonerSpellDisplay from '../widgets/SummonerSpellDisplay.vue'
 import { MATCH_CARD_COLLAPSED_HEIGHT_PX } from './constants'
 import { useMatchCard } from './context'
+import { computeMatchBadges } from './utils/badges'
 import { useGameResultName } from './utils/text'
 import { useCardBorderClass, useWinResultStyleType } from './utils/theme'
 import { formatSeconds } from './utils/time'
@@ -470,6 +485,11 @@ const {
 } = useMatchCard()
 
 const { formatExtremeNumber } = useNumberFormatter()
+
+const selfMatchBadge = computed(() => {
+  if (!puuid.value) return null
+  return computeMatchBadges(participants.value, teams.value.teamStatMap)[puuid.value] ?? null
+})
 
 const gameResultName = useGameResultName()
 
