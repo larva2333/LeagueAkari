@@ -44,14 +44,14 @@ jobs:
           console.log(`Validated release version ${packageJson.version}`)
           NODE
 
-          comparison_status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_REF_NAME}...main" --jq '.status')"
+          comparison_status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_REF_NAME}...dev" --jq '.status')"
 
           if [ "$comparison_status" != "ahead" ] && [ "$comparison_status" != "identical" ]; then
-            echo "Version tag ${GITHUB_REF_NAME} must point to a commit contained in main; comparison status is ${comparison_status}" >&2
+            echo "Version tag ${GITHUB_REF_NAME} must point to a commit contained in dev; comparison status is ${comparison_status}" >&2
             exit 1
           fi
 
-          echo "Validated ${GITHUB_REF_NAME} as a tag on main"
+          echo "Validated ${GITHUB_REF_NAME} as a tag on dev"
 
   build:
     name: Build ${{ matrix.name }}
@@ -230,7 +230,7 @@ jobs:
         run: |
           if [ "$GITHUB_REF" != "refs/heads/${CI_RELEASE_BRANCH}" ]; then
             echo "should_publish=true" >> "$GITHUB_OUTPUT"
-            echo "Publishing official release ${GITHUB_REF_NAME} from main"
+            echo "Publishing official release ${GITHUB_REF_NAME} from dev"
             exit 0
           fi
 
