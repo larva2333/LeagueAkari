@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   validate:
-    if: github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     name: Validate Release Ref
     runs-on: ubuntu-latest
     steps:
@@ -42,14 +42,14 @@ jobs:
           console.log(`Validated release version ${packageJson.version}`)
           NODE
 
-          comparison_status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_REF_NAME}...dev" --jq '.status')"
+          comparison_status="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_REF_NAME}...main" --jq '.status')"
 
           if [ "$comparison_status" != "ahead" ] && [ "$comparison_status" != "identical" ]; then
-            echo "Version tag ${GITHUB_REF_NAME} must point to a commit contained in dev; comparison status is ${comparison_status}" >&2
+            echo "Version tag ${GITHUB_REF_NAME} must point to a commit contained in main; comparison status is ${comparison_status}" >&2
             exit 1
           fi
 
-          echo "Validated ${GITHUB_REF_NAME} as a tag on dev"
+          echo "Validated ${GITHUB_REF_NAME} as a tag on main"
 
   build:
     name: Build ${{ matrix.name }}
@@ -61,7 +61,7 @@ jobs:
         include:
           - name: macOS
             # Keep dev releases independent of limited hosted Apple Silicon capacity.
-            os: ${{ github.ref == 'refs/heads/dev' && 'macos-26-intel' || 'macos-26' }}
+            os: ${{ github.ref == 'refs/heads/main' && 'macos-26-intel' || 'macos-26' }}
             build_command: yarn build:mac --arm64
             artifact_name: macos
             release_asset_prefix: league-akari-mac-arm64
@@ -109,7 +109,7 @@ jobs:
         run: yarn install --immutable
 
       - name: Set CI package version
-        if: github.ref == 'refs/heads/dev'
+        if: github.ref == 'refs/heads/main'
         shell: bash
         run: |
           node <<'NODE'
@@ -217,7 +217,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [validate, build]
     env:
-      CI_RELEASE_BRANCH: dev
+      CI_RELEASE_BRANCH: main
       CI_RELEASE_KEEP_COUNT: 3
       CI_RELEASE_TAG: ci-${{ github.sha }}
     steps:
@@ -228,7 +228,7 @@ jobs:
         run: |
           if [ "$GITHUB_REF" != "refs/heads/${CI_RELEASE_BRANCH}" ]; then
             echo "should_publish=true" >> "$GITHUB_OUTPUT"
-            echo "Publishing official release ${GITHUB_REF_NAME} from dev"
+            echo "Publishing official release ${GITHUB_REF_NAME} from main"
             exit 0
           fi
 
@@ -255,7 +255,7 @@ jobs:
         run: find release-artifacts -maxdepth 3 -type f -print | sort
 
       - name: Delete current CI release before retry
-        if: github.ref == 'refs/heads/dev' && steps.release_eligibility.outputs.should_publish == 'true'
+        if: github.ref == 'refs/heads/main' && steps.release_eligibility.outputs.should_publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release delete "$CI_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
@@ -299,7 +299,7 @@ jobs:
           fail_on_unmatched_files: true
 
       - name: Keep latest 3 CI prereleases
-        if: always() && github.ref == 'refs/heads/dev' && steps.release_eligibility.outputs.should_publish == 'true'
+        if: always() && github.ref == 'refs/heads/main' && steps.release_eligibility.outputs.should_publish == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
