@@ -1,49 +1,67 @@
 <template>
-  <dialog ref="dialog" class="resource-dialog" @close="$emit('close')" @click="handleBackdrop">
-    <div class="dialog-heading">
-      <h2>{{ t('lanMobile.phone.details') }}</h2>
-      <button class="icon-button" :aria-label="t('lanMobile.phone.close')" @click="dialog?.close()">
-        ×
-      </button>
-    </div>
-    <article v-for="resource in resources" :key="resource.id" class="resource-description">
-      <div class="resource-description-heading">
-        <MobileIcon :resource="resource" :token="token" />
-        <h3>{{ resource.name }}</h3>
+  <Transition name="resource-modal">
+    <div
+      v-if="resources && resources.length"
+      class="resource-overlay"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="t('lanMobile.phone.details')"
+      @click.self="$emit('close')"
+    >
+      <div class="resource-dialog">
+        <div class="dialog-heading">
+          <h2>{{ t('lanMobile.phone.details') }}</h2>
+          <button
+            type="button"
+            class="icon-button"
+            :aria-label="t('lanMobile.phone.close')"
+            @click="$emit('close')"
+          >
+            ×
+          </button>
+        </div>
+        <article
+          v-for="(resource, index) in displayedResources"
+          :key="`${resource.id}-${index}`"
+          class="resource-description"
+        >
+          <div class="resource-description-heading">
+            <MobileIcon :resource="resource" eager />
+            <h3>{{ resource.name }}</h3>
+          </div>
+          <p>{{ resource.description || t('lanMobile.phone.noDescription') }}</p>
+        </article>
       </div>
-      <p>{{ resource.description || t('lanMobile.phone.noDescription') }}</p>
-    </article>
-  </dialog>
+    </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">
 import type { MobileResource } from '@shared/lan-mobile'
 import { useTranslation } from 'i18next-vue'
-import { nextTick, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 
 import MobileIcon from './MobileIcon.vue'
 
-const props = defineProps<{ resources: MobileResource[] | null; token: string }>()
-defineEmits<{ close: [] }>()
+const props = defineProps<{ resources: MobileResource[] | null }>()
+const emit = defineEmits<{ close: [] }>()
 const { t } = useTranslation()
-const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const lastResources = ref<MobileResource[]>([])
+const displayedResources = computed(() =>
+  props.resources && props.resources.length ? props.resources : lastResources.value
+)
 watch(
   () => props.resources,
-  async (value) => {
-    await nextTick()
-    if (value && !dialog.value?.open) dialog.value?.showModal()
-    else if (!value) dialog.value?.close()
-  }
+  (value) => {
+    if (value && value.length) lastResources.value = value
+  },
+  { immediate: true }
 )
-const handleBackdrop = (event: MouseEvent) => {
-  if (event.target !== dialog.value) return
-  const bounds = dialog.value!.getBoundingClientRect()
-  if (
-    event.clientX < bounds.left ||
-    event.clientX > bounds.right ||
-    event.clientY < bounds.top ||
-    event.clientY > bounds.bottom
-  )
-    dialog.value!.close()
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && props.resources?.length) {
+    emit('close')
+  }
 }
+onMounted(() => window.addEventListener('keydown', handleKeydown))
+onScopeDispose(() => window.removeEventListener('keydown', handleKeydown))
 </script>

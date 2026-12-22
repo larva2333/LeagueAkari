@@ -5,7 +5,16 @@ export type ChampionDataMode = OpggChampionDataMode | Qq101ChampionDataMode
 export type ChampionDataPosition =
   'all' | 'none' | 'top' | 'jungle' | 'middle' | 'bottom' | 'utility'
 export type ChampionItemBuildSlotName =
-  'starting' | 'boots' | 'prism' | 'core' | 'fourth' | 'fifth' | 'sixth' | 'last'
+  | 'starting'
+  | 'boots'
+  | 'prism'
+  | 'core'
+  | 'completed'
+  | 'fateWeapon'
+  | 'fourth'
+  | 'fifth'
+  | 'sixth'
+  | 'last'
 
 export interface ChampionBuildReference {
   source: ChampionDataSourceId
@@ -39,6 +48,8 @@ export interface MobileChampion extends MobileResource {
 export interface MobileAugment extends MobileResource {
   rank: number
   rarity: string | null
+  lift?: number | null
+  reliable?: number | null
 }
 
 export interface MobileRunePage {
@@ -70,6 +81,10 @@ export interface MobileChampionDetails extends MobileChampion {
   summonerSpells: MobileSpellRecommendation[]
   items: MobileItemGroup[]
   augments: MobileAugment[]
+  augmentHighlights?: {
+    recommended: MobileAugment[]
+    avoid: MobileAugment[]
+  }
   abilities: Array<{ rank: number; priority: string[]; order: string[] }>
 }
 

@@ -6,7 +6,6 @@ import {
   isPrivateNetworkAddress,
   lanMobileCommandSchema
 } from '@shared/lan-mobile'
-import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
@@ -32,6 +31,7 @@ const CONTENT_TYPES: Record<string, string> = {
 }
 const MAX_COMMAND_BYTES = 16 * 1024
 const MAX_CLIENTS = 8
+const MAX_SSE_BUFFER_BYTES = 4 * 1024 * 1024
 
 export function localMobileAddresses() {
   const addresses = new Set<string>()
@@ -48,7 +48,6 @@ export function localMobileAddresses() {
 /** Owns HTTP/SSE lifecycle. No arbitrary files or client API endpoints are exposed. */
 export class LanMobileServerController {
   private _server: Server | null = null
-  private _token = ''
   private _port = 0
   private _commandPending = false
   private readonly _clients = new Set<ServerResponse>()
@@ -59,8 +58,6 @@ export class LanMobileServerController {
 
   async start(port: number) {
     if (this._server) await this.stop()
-    // The access key lasts for one server session and is never persisted or logged.
-    this._token = randomBytes(24).toString('hex')
     const server = createServer((request, response) => {
       void this._handleRequest(request, response).catch(() => {
         if (!response.headersSent)
@@ -82,13 +79,12 @@ export class LanMobileServerController {
       })
     } catch (error) {
       this._server = null
-      this._token = ''
       throw error
     }
     this._port = (server.address() as { port: number }).port
     this._heartbeat = setInterval(() => {
       for (const client of this._clients) {
-        if (!client.write(': heartbeat\n\n')) client.destroy()
+        this._writeEvent(client, ': heartbeat\n\n')
       }
     }, 15_000)
     this._heartbeat.unref()
@@ -96,7 +92,7 @@ export class LanMobileServerController {
     return {
       port: this._port,
       addresses: (addresses.length ? addresses : ['127.0.0.1']).map(
-        (address) => `http://${address}:${this._port}/#token=${this._token}`
+        (address) => `http://${address}:${this._port}/`
       )
     }
   }
@@ -104,7 +100,6 @@ export class LanMobileServerController {
   async stop() {
     if (this._heartbeat) clearInterval(this._heartbeat)
     this._heartbeat = null
-    this._token = ''
     for (const controller of this._assetRequests) controller.abort()
     this._assetRequests.clear()
     for (const client of this._clients) client.end()
@@ -124,8 +119,22 @@ export class LanMobileServerController {
   broadcast(snapshot: LanMobileSnapshot) {
     const event = `event: state\ndata: ${JSON.stringify(snapshot)}\n\n`
     for (const client of this._clients) {
-      if (!client.write(event)) client.destroy()
+      this._writeEvent(client, event)
     }
+  }
+
+  private _writeEvent(client: ServerResponse, payload: string) {
+    if (client.destroyed || client.writableEnded) {
+      this._clients.delete(client)
+      return
+    }
+    if (client.writableLength > MAX_SSE_BUFFER_BYTES) {
+      client.destroy()
+      return
+    }
+    // Writable.write returning false only signals backpressure (highWaterMark is 16KB).
+    // Large champion snapshots legitimately exceed 16KB, so destroying here disconnects healthy clients.
+    client.write(payload)
   }
 
   private _json(response: ServerResponse, status: number, value: unknown) {
@@ -134,18 +143,6 @@ export class LanMobileServerController {
       'Cache-Control': 'no-store'
     })
     response.end(JSON.stringify(value))
-  }
-
-  private _validToken(request: IncomingMessage, url: URL) {
-    const bearer = request.headers.authorization?.replace(/^Bearer /, '')
-    const candidate = bearer ?? url.searchParams.get('token') ?? ''
-    const expectedBytes = Buffer.from(this._token)
-    const candidateBytes = Buffer.from(candidate)
-    return (
-      expectedBytes.length > 0 &&
-      candidateBytes.length === expectedBytes.length &&
-      timingSafeEqual(candidateBytes, expectedBytes)
-    )
   }
 
   private _requestOrigin(request: IncomingMessage) {
@@ -180,9 +177,6 @@ export class LanMobileServerController {
     }
 
     if (url.pathname.startsWith('/api/')) {
-      if (!this._validToken(request, url)) {
-        return this._json(response, 401, { ok: false, reason: 'unauthorized' })
-      }
       if (url.pathname === '/api/state' && request.method === 'GET') {
         return this._json(response, 200, this._options.getSnapshot())
       }
@@ -235,9 +229,14 @@ export class LanMobileServerController {
     )
     this._clients.add(response)
     this._options.onClientCountChange(this._clients.size)
-    response.once('close', () => {
-      this._clients.delete(response)
+    const cleanup = () => {
+      if (!this._clients.delete(response)) return
       this._options.onClientCountChange(this._clients.size)
+    }
+    response.once('close', cleanup)
+    response.once('error', () => {
+      cleanup()
+      response.destroy()
     })
   }
 
@@ -247,7 +246,7 @@ export class LanMobileServerController {
     }
     if (this._commandPending) return this._json(response, 409, { ok: false, reason: 'busy' })
     this._commandPending = true
-    const sessionToken = this._token
+    const currentServer = this._server
     try {
       const chunks: Buffer[] = []
       let length = 0
@@ -261,7 +260,7 @@ export class LanMobileServerController {
       const command = lanMobileCommandSchema.safeParse(JSON.parse(Buffer.concat(chunks).toString()))
       if (!command.success)
         return this._json(response, 400, { ok: false, reason: 'invalid-command' })
-      if (!sessionToken || sessionToken !== this._token) {
+      if (!currentServer || currentServer !== this._server) {
         return this._json(response, 409, { ok: false, reason: 'service-stopped' })
       }
       const result = await this._options.execute(command.data)

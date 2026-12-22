@@ -36,9 +36,7 @@ async function startServer() {
     onClientCountChange
   })
   const started = await server.start(0)
-  const token = new URLSearchParams(new URL(started.addresses[0]).hash.slice(1)).get('token')!
   const origin = `http://127.0.0.1:${started.port}`
-  const headers = { Authorization: `Bearer ${token}` }
   disposables.push(async () => {
     await server.stop()
     if (
@@ -49,7 +47,7 @@ async function startServer() {
     }
     await rm(directory, { recursive: true, force: true })
   })
-  return { server, origin, token, headers, execute, readAsset, onClientCountChange }
+  return { server, origin, started, execute, readAsset, onClientCountChange }
 }
 
 afterEach(async () => {
@@ -57,16 +55,16 @@ afterEach(async () => {
 })
 
 describe('LAN mobile HTTP service', () => {
-  it('serves the phone app and requires the session key for data and commands', async () => {
-    const { origin, headers, execute } = await startServer()
+  it('serves the phone app and handles state and commands without a token', async () => {
+    const { origin, started, execute } = await startServer()
+    expect(started.addresses[0]).not.toContain('token')
     const page = await fetch(origin)
     expect(await page.text()).toContain('Champion data')
     expect(page.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
-    expect((await fetch(`${origin}/api/state`)).status).toBe(401)
-    expect(await (await fetch(`${origin}/api/state`, { headers })).json()).toEqual(snapshot)
+    expect(await (await fetch(`${origin}/api/state`)).json()).toEqual(snapshot)
     const result = await fetch(`${origin}/api/command`, {
       method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'refresh' })
     })
     expect(await result.json()).toEqual({ ok: true })
@@ -74,11 +72,11 @@ describe('LAN mobile HTTP service', () => {
   })
 
   it('rejects foreign origins, hostnames and arbitrary client/file requests', async () => {
-    const { origin, headers, readAsset } = await startServer()
+    const { origin, readAsset } = await startServer()
     expect(
       (
         await fetch(`${origin}/api/state`, {
-          headers: { ...headers, Origin: 'https://example.com' }
+          headers: { Origin: 'https://example.com' }
         })
       ).status
     ).toBe(403)
@@ -86,7 +84,7 @@ describe('LAN mobile HTTP service', () => {
       httpRequest(
         `${origin}/api/state`,
         {
-          headers: { ...headers, Host: 'attacker.example:23946' }
+          headers: { Host: 'attacker.example:23946' }
         },
         (response) => {
           response.resume()
@@ -101,16 +99,13 @@ describe('LAN mobile HTTP service', () => {
     expect((await fetch(`${origin}/main-window.html`)).status).toBe(404)
     expect(
       (
-        await fetch(`${origin}/api/asset?path=${encodeURIComponent('/lol-perks/v1/pages')}`, {
-          headers
-        })
+        await fetch(`${origin}/api/asset?path=${encodeURIComponent('/lol-perks/v1/pages')}`)
       ).status
     ).toBe(400)
     expect(
       (
         await fetch(
-          `${origin}/api/asset?path=${encodeURIComponent('/lol-game-data/assets/../private.png')}`,
-          { headers }
+          `${origin}/api/asset?path=${encodeURIComponent('/lol-game-data/assets/../private.png')}`
         )
       ).status
     ).toBe(400)
@@ -118,16 +113,14 @@ describe('LAN mobile HTTP service', () => {
   })
 
   it('accepts only image assets and bounded, validated commands', async () => {
-    const { origin, headers, readAsset, execute } = await startServer()
+    const { origin, readAsset, execute } = await startServer()
     const assetPath = '/lol-game-data/assets/v1/champion-icons/99.png'
-    const asset = await fetch(`${origin}/api/asset?path=${encodeURIComponent(assetPath)}`, {
-      headers
-    })
+    const asset = await fetch(`${origin}/api/asset?path=${encodeURIComponent(assetPath)}`)
     expect(asset.status).toBe(200)
     expect(readAsset).toHaveBeenCalledWith(assetPath, expect.any(AbortSignal))
     const invalid = await fetch(`${origin}/api/command`, {
       method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         type: 'apply',
         target: 'runes',
@@ -139,17 +132,17 @@ describe('LAN mobile HTTP service', () => {
     expect(invalid.status).toBe(400)
     const oversized = await fetch(`${origin}/api/command`, {
       method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ type: 'region', value: 'x'.repeat(17_000) })
     })
     expect(oversized.status).toBe(413)
     expect(execute).not.toHaveBeenCalled()
   })
 
-  it('streams desktop changes and revokes the previous key after restarting', async () => {
-    const { server, origin, token, headers, onClientCountChange } = await startServer()
+  it('streams desktop changes and remains accessible after restarting', async () => {
+    const { server, origin, onClientCountChange } = await startServer()
     const controller = new AbortController()
-    const response = await fetch(`${origin}/api/events?token=${token}`, {
+    const response = await fetch(`${origin}/api/events`, {
       signal: controller.signal
     })
     const reader = response.body!.getReader()
@@ -161,7 +154,78 @@ describe('LAN mobile HTTP service', () => {
     await reader.cancel().catch(() => {})
     await server.stop()
     const restarted = await server.start(Number(new URL(origin).port))
-    expect(new URL(restarted.addresses[0]).hash).not.toContain(token)
-    expect((await fetch(`${origin}/api/state`, { headers })).status).toBe(401)
+    expect(restarted.addresses[0]).not.toContain('token')
+    expect((await fetch(`${origin}/api/state`)).status).toBe(200)
+  })
+
+  it('keeps the SSE connection alive when broadcasting snapshots larger than 16KB', async () => {
+    const { server, origin } = await startServer()
+    const controller = new AbortController()
+    const response = await fetch(`${origin}/api/events`, {
+      signal: controller.signal
+    })
+    const reader = response.body!.getReader()
+    const decoder = new TextDecoder()
+
+    const readUntil = async (marker: string) => {
+      let buffer = ''
+      while (!buffer.includes(marker)) {
+        const chunk = await reader.read()
+        expect(chunk.done).toBe(false)
+        buffer += decoder.decode(chunk.value, { stream: true })
+      }
+      return buffer
+    }
+
+    await readUntil('"revision":1')
+
+    const largeChampions = Array.from({ length: 200 }, (_, index) => ({
+      id: index + 1,
+      name: `Champion ${index + 1}`,
+      icon: null,
+      rank: index + 1,
+      tier: 'T1',
+      position: 'middle' as const,
+      searchKeywords: ['keyword'.repeat(40), `alias-${index + 1}`, `champion-${index + 1}`]
+    }))
+    const largeSnapshot: LanMobileSnapshot = {
+      ...snapshot,
+      revision: 2,
+      connected: true,
+      view: {
+        locale: 'zh-CN',
+        source: 'opgg',
+        effectiveSource: 'opgg',
+        flashPosition: 'd',
+        mode: 'ranked',
+        position: 'all',
+        region: 'kr',
+        tier: 'emerald_plus',
+        patch: '15.1',
+        tab: 'champions',
+        championId: null,
+        loading: false,
+        unavailable: false,
+        filters: {
+          sources: [],
+          modes: [],
+          positions: [],
+          regions: [],
+          tiers: [],
+          patches: []
+        },
+        champions: largeChampions,
+        champion: null,
+        augments: []
+      }
+    }
+    expect(Buffer.byteLength(JSON.stringify(largeSnapshot))).toBeGreaterThan(64 * 1024)
+
+    server.broadcast(largeSnapshot)
+    server.broadcast({ ...largeSnapshot, revision: 3 })
+    await readUntil('"revision":3')
+
+    controller.abort()
+    await reader.cancel().catch(() => {})
   })
 })

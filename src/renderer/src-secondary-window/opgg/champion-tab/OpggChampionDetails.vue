@@ -1,14 +1,18 @@
 <template>
   <div class="relative flex h-full min-h-0 flex-col">
     <SettingsSectionProvider :viewport="viewport">
-      <ChampionSectionNavigation v-if="showContent" source="opgg" />
+      <ChampionSectionNavigation v-if="showContent && !compact" source="opgg" />
       <NScrollbar
         v-if="championId"
         ref="scrollbar"
         class="min-h-0 flex-1"
         content-class="flex min-h-full flex-col"
       >
-        <ChampionTabFrame :champion-id="championId" :visible="showContent" content-class="gap-4">
+        <ChampionTabFrame
+          :champion-id="championId"
+          :visible="showContent"
+          content-class="@container gap-4"
+        >
           <template v-if="champion">
             <ChampionTabPlaceholder
               v-if="isEmpty"
@@ -19,6 +23,7 @@
             <ChampionTabHeader
               v-else
               :champion-id="championId"
+              :compact="compact"
               :tier="stats?.tier ?? null"
               :position="
                 mode === 'ranked' || mode === 'flex'
@@ -108,7 +113,10 @@
               <template v-else>{{ t('opgg.champion.buildReferenceUnavailable') }}</template>
             </div>
 
-            <div v-if="!isEmpty" class="relative grid grid-cols-1 gap-x-3 gap-y-4 lg:grid-cols-2">
+            <div
+              v-if="!isEmpty"
+              class="relative grid grid-cols-1 items-start gap-x-3 gap-y-4 @[620px]:grid-cols-2"
+            >
               <!-- 堆叠的艺术 -->
               <ChampionBalance />
               <ChampionCounters />
@@ -154,6 +162,7 @@ import StatisticPopover from '../widgets/StatisticPopover.vue'
 
 const { championId, champion, position, mode, isLoading, isDataStale, error } = useOpggPage()
 
+const { compact = false } = defineProps<{ compact?: boolean }>()
 const { t } = useTranslation()
 const { getWinRateColor } = useWinRateTheme()
 const viewport = useScrollbarViewport('scrollbar')

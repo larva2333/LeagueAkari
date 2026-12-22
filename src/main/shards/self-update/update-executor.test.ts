@@ -1,12 +1,17 @@
 import type { SelfUpdateReleaseInfo } from '@shared/shards/self-update'
 import cp from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { Readable } from 'node:stream'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { SELF_UPDATE_MAIN_NAMESPACE, type SelfUpdateMainContext } from './context'
 import { SelfUpdateSettings, SelfUpdateState } from './state'
-import { SelfUpdateExecutor } from './update-executor'
+import {
+  GITHUB_DOWNLOAD_PROXY_PREFIXES,
+  SelfUpdateExecutor,
+  buildUpdateDownloadCandidates
+} from './update-executor'
 
 vi.mock('electron', async () => {
   const os = await import('node:os')
@@ -214,5 +219,60 @@ describe('SelfUpdateExecutor', () => {
 
     expect(spawn).not.toHaveBeenCalled()
     expect(context.state.updateProgressInfo).toBeNull()
+  })
+
+  test('builds proxy fallback candidates only for GitHub URLs', () => {
+    const githubUrl =
+      'https://github.com/larva2333/LeagueAkari/releases/download/v2.0.0/LeagueAkari-2.0.0-win.7z'
+    const candidates = buildUpdateDownloadCandidates(githubUrl)
+
+    expect(candidates[0]).toBe(githubUrl)
+    expect(candidates.slice(1)).toEqual(
+      GITHUB_DOWNLOAD_PROXY_PREFIXES.map((prefix) => `${prefix}${githubUrl}`)
+    )
+    expect(buildUpdateDownloadCandidates('https://example.com/app.7z')).toEqual([
+      'https://example.com/app.7z'
+    ])
+  })
+
+  test('falls back to a proxy mirror when direct GitHub download fails or returns invalid hash', async () => {
+    vi.spyOn(fs.promises, 'copyFile').mockResolvedValue(undefined)
+    const payload = 'verified archive content'
+    const validSha256 = createHash('sha256').update(payload).digest('hex')
+    const githubUrl =
+      'https://github.com/larva2333/LeagueAkari/releases/download/v2.0.0/LeagueAkari-2.0.0-win.7z'
+
+    const get = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('direct timeout'))
+      .mockResolvedValueOnce({
+        data: Readable.from(['corrupted content']),
+        headers: { 'content-length': '17', 'content-type': 'application/octet-stream' }
+      })
+      .mockResolvedValueOnce({
+        data: Readable.from([payload]),
+        headers: {
+          'content-length': String(payload.length),
+          'content-type': 'application/octet-stream'
+        }
+      })
+
+    const httpClient = {
+      get,
+      defaults: {}
+    } as unknown as SelfUpdateMainContext['httpClient']
+
+    const context = createContext(httpClient)
+    const executor = new SelfUpdateExecutor(context)
+    const release = createRelease()
+    release.artifact!.downloadUrl = githubUrl
+    release.artifact!.sha256 = validSha256
+
+    await expect(executor.start(release)).resolves.toEqual({ result: 'ok' })
+    expect(get).toHaveBeenCalledTimes(3)
+    expect(get.mock.calls[0][0]).toBe(githubUrl)
+    expect(get.mock.calls[1][0]).toBe(`${GITHUB_DOWNLOAD_PROXY_PREFIXES[0]}${githubUrl}`)
+    expect(get.mock.calls[2][0]).toBe(`${GITHUB_DOWNLOAD_PROXY_PREFIXES[1]}${githubUrl}`)
+    expect(context.state.updateProgressInfo?.phase).toBe('waiting-for-restart')
   })
 })

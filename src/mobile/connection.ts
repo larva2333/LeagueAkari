@@ -6,11 +6,10 @@ import type {
 import { onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 
 export function useMobileConnection() {
-  const token = new URLSearchParams(window.location.hash.slice(1)).get('token') ?? ''
   const snapshot = shallowRef<LanMobileSnapshot | null>(null)
   const synchronized = ref(false)
   const busy = ref(false)
-  const connectionError = ref<'unauthorized' | 'offline' | null>(token ? null : 'unauthorized')
+  const connectionError = ref<'offline' | null>(null)
   let events: EventSource | null = null
   let disposed = false
   let generation = 0
@@ -31,18 +30,12 @@ export function useMobileConnection() {
     try {
       const response = await fetch(pathname, {
         method: command ? 'POST' : 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(command ? { 'Content-Type': 'application/json' } : {})
-        },
+        headers: command ? { 'Content-Type': 'application/json' } : undefined,
         ...(command ? { body: JSON.stringify(command) } : {}),
         cache: 'no-store',
         signal: controller.signal
       })
-      if (response.status === 401 || response.status === 403) {
-        connectionError.value = 'unauthorized'
-        synchronized.value = false
-        events?.close()
+      if (!response.ok && !command) {
         return null
       }
       return response.json()
@@ -53,7 +46,7 @@ export function useMobileConnection() {
   }
 
   const connect = async () => {
-    if (!token || disposed) return
+    if (disposed) return
     if (reconnectTimer) clearTimeout(reconnectTimer)
     reconnectTimer = null
     const currentGeneration = ++generation
@@ -63,7 +56,7 @@ export function useMobileConnection() {
       const initial = await request('/api/state')
       if (currentGeneration !== generation || disposed || !initial) return
       acceptSnapshot(initial)
-      const stream = new EventSource(`/api/events?token=${encodeURIComponent(token)}`)
+      const stream = new EventSource('/api/events')
       events = stream
       stream.addEventListener('state', (event) => {
         if (currentGeneration !== generation || disposed) return
@@ -73,7 +66,7 @@ export function useMobileConnection() {
         if (currentGeneration !== generation || disposed) return
         synchronized.value = false
         connectionError.value = 'offline'
-        // EventSource retries automatically. A revoked key needs a new QR code.
+        // EventSource retries automatically.
         void request('/api/state').catch(() => {})
       }
     } catch {
@@ -91,7 +84,7 @@ export function useMobileConnection() {
     if (busy.value) return { ok: false, reason: 'busy' }
     busy.value = true
     try {
-      return (await request('/api/command', command)) ?? { ok: false, reason: 'unauthorized' }
+      return (await request('/api/command', command)) ?? { ok: false, reason: 'data-unavailable' }
     } catch {
       return { ok: false, reason: 'timeout' }
     } finally {
@@ -117,5 +110,5 @@ export function useMobileConnection() {
     window.removeEventListener('online', connect)
   })
 
-  return { token, snapshot, synchronized, busy, connectionError, connect, sendCommand }
+  return { snapshot, synchronized, busy, connectionError, connect, sendCommand }
 }

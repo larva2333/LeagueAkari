@@ -1,93 +1,79 @@
 <template>
   <RecommendationRow :rank="rank" layout="skills">
-    <RecommendationSequence :items="priority" ordered>
-      <template #default="{ item: s }">
-        <div
-          class="skill relative box-border flex h-6 min-w-6 items-center justify-center rounded-sm px-0.5"
-          :class="skillColors[s[0]]"
+    <div class="flex flex-nowrap items-center gap-1">
+      <template v-for="(skill, index) in priority" :key="`${skill}-${index}`">
+        <span v-if="index > 0" class="text-la-fg/45 shrink-0 text-xs font-bold" aria-hidden="true">
+          ›
+        </span>
+
+        <NTooltip v-if="abilityInfo(skill)" :keep-alive-on-hover="false">
+          <template #trigger>
+            <span class="relative block size-7.5 shrink-0 overflow-visible">
+              <LcuImage
+                :src="abilityInfo(skill)!.iconPath"
+                :alt="abilityInfo(skill)!.name"
+                class="border-la-line/20 block size-7.5 rounded-sm border border-solid object-cover"
+              />
+              <span
+                class="absolute -right-0.5 -bottom-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-xs bg-[#1c2530] px-0.5 text-[10px] leading-none font-bold shadow-xs"
+                :class="skillBadgeColors[skill[0]] ?? 'text-white'"
+              >
+                {{ skill }}
+              </span>
+            </span>
+          </template>
+          {{ abilityInfo(skill)!.name }}
+        </NTooltip>
+
+        <span
+          v-else
+          class="box-border flex h-6 min-w-6 shrink-0 items-center justify-center rounded-sm px-1 text-xs font-bold"
+          :class="skillColors[skill[0]] ?? 'bg-la-muted text-la-fg'"
         >
-          {{ s }}
-        </div>
+          {{ skill }}
+        </span>
       </template>
-    </RecommendationSequence>
+    </div>
 
     <template #metrics><slot name="metrics" /></template>
-
-    <template v-if="order.length" #details>
-      <div class="max-w-full overflow-x-auto">
-        <div role="table" class="grid w-max gap-0.5" :style="gridStyle">
-          <div role="row" class="contents">
-            <span role="columnheader" class="skill-cell" />
-            <span
-              v-for="(_, index) in order"
-              :key="index"
-              role="columnheader"
-              class="skill-cell text-la-fg/50"
-            >
-              {{ index + 1 }}
-            </span>
-          </div>
-          <div v-for="ability in abilities" :key="ability" role="row" class="contents">
-            <span role="rowheader" class="skill-cell text-la-fg/60 font-semibold">
-              {{ ability }}
-            </span>
-            <template v-for="(code, index) in order" :key="index">
-              <NTooltip v-if="ability === 'R' && code.startsWith('R-')">
-                <template #trigger>
-                  <span role="cell" class="skill-cell relative cursor-help" :class="skillColors.R">
-                    {{ code.slice(2) }}
-                    <span class="absolute top-px right-px text-[9px] leading-none">↑</span>
-                  </span>
-                </template>
-                {{ t('opgg.champion.skillEvolution', { level: index + 1, skill: code.slice(2) }) }}
-              </NTooltip>
-              <span
-                v-else
-                role="cell"
-                class="skill-cell"
-                :class="code === ability ? skillColors[ability] : 'bg-la-tint/6'"
-              >
-                {{ code === ability ? ability : '' }}
-              </span>
-            </template>
-          </div>
-        </div>
-      </div>
-    </template>
   </RecommendationRow>
 </template>
+
 <script setup lang="ts">
-import { useTranslation } from 'i18next-vue'
+import LcuImage from '@renderer-shared/components/LcuImage.vue'
 import { NTooltip } from 'naive-ui'
-import { computed } from 'vue'
 
 import RecommendationRow from './RecommendationRow.vue'
-import RecommendationSequence from './RecommendationSequence.vue'
+import { useChampionAbilityIcons } from './use-champion-ability-icons'
 
-const { rank, priority, order } = defineProps<{
+const props = defineProps<{
   rank: number | null
   priority: string[]
-  order: string[]
+  order?: string[]
+  championId?: number
 }>()
-const { t } = useTranslation()
 
-const abilities = ['Q', 'W', 'E', 'R'] as const
+const { abilities } = useChampionAbilityIcons(() => props.championId)
+
+const abilityInfo = (skill: string) => {
+  const key = skill[0]?.toUpperCase()
+  if (key === 'Q' || key === 'W' || key === 'E' || key === 'R') {
+    return abilities.value[key] ?? null
+  }
+  return null
+}
+
+const skillBadgeColors: Record<string, string> = {
+  Q: 'text-[#01a8fb]',
+  W: 'text-[#00d7b0]',
+  E: 'text-[#ff8200]',
+  R: 'text-[#b69cff]'
+}
+
 const skillColors: Record<string, string> = {
   Q: 'bg-la-muted text-[#0178c4] dark:text-[#01a8fb]',
   W: 'bg-la-muted text-[#00a085] dark:text-[#00d7b0]',
   E: 'bg-la-muted text-[#cc6600] dark:text-[#ff8200]',
   R: 'bg-[#5f32e6] text-white'
 }
-
-const gridStyle = computed(() => ({
-  gridTemplateColumns: `32px repeat(${order.length}, 22px)`
-}))
 </script>
-
-<style scoped>
-@reference '@renderer-shared/assets/css/tailwind.css';
-
-.skill-cell {
-  @apply box-border flex size-5.5 items-center justify-center rounded-xs text-[11px];
-}
-</style>

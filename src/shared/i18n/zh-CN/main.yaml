@@ -6,10 +6,22 @@ tray:
   restartAndApplyUpdate: 重启并应用新构建
   pendingUpdateTitle: 发现本地新构建
   pendingUpdateBody: 点击此处自动替换并重启（保留当前权限）
+  pendingUpdateAction: 更新并重启
+  pendingUpdateDismiss: 稍后
   pendingUpdateTooltip: League Akari（有新构建待应用，右键重启）
   restartAsAdmin: 以管理员身份重启
   restartAsAdminActive: 以管理员身份重启（当前已是管理员）
   restoreClientWindow: 恢复客户端窗口位置
+  voiceAssistant:
+    title: 语音悬浮条
+    togglePanel: 显示 / 隐藏悬浮条
+    switchAllChat: 切换为所有人聊天
+    switchTeamChat: 切换为队伍聊天
+    settings: 设置
+    hidePanel: 隐藏浮窗
+    repair: 修复并重启监听
+    rebuildPanel: 重建悬浮条窗口
+    resetPosition: 重置悬浮条位置
   clientOffscreenTitle: 英雄联盟客户端已偏离屏幕
   clientOffscreenBody: 点击此处将客户端窗口一键拉回屏幕中央
   secondaryWindow: 副窗口

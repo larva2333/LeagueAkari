@@ -150,3 +150,28 @@ export interface SavedInfo {
     total: number
   }
 }
+
+export type GamePremadeSource = 'official' | 'inferred'
+
+export interface GamePremadeRecordDto {
+  gameId: number
+  region: string
+  rsoPlatformId: string
+  source: GamePremadeSource
+  groups: string[][]
+  updateAt: Date
+}
+
+export interface GamePremadeSaveDto {
+  gameId: number
+  region: string
+  rsoPlatformId: string
+  source: GamePremadeSource
+  groups: string[][]
+}
+
+export interface GamePremadeQueryDto {
+  gameIds: number[]
+  region?: string
+  rsoPlatformId?: string
+}

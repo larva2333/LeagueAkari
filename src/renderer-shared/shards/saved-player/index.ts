@@ -3,6 +3,9 @@ import {
   AllTaggedPlayerQueryDto,
   EncounteredGame,
   EncounteredGameQueryDto,
+  GamePremadeQueryDto,
+  GamePremadeRecordDto,
+  GamePremadeSaveDto,
   PlayerTagDto,
   SavedPlayerQueryDto,
   UpdateTagDto
@@ -80,6 +83,14 @@ export class SavedPlayerRenderer implements IAkariShardInitDispose {
 
   deleteEncounteredGame(recordId: number) {
     return this._api.deleteEncounteredGame(recordId)
+  }
+
+  saveGamePremadeRecord(dto: GamePremadeSaveDto): Promise<GamePremadeRecordDto | null> {
+    return this._api.saveGamePremadeRecord(dto)
+  }
+
+  queryGamePremadeRecords(dto: GamePremadeQueryDto): Promise<GamePremadeRecordDto[]> {
+    return this._api.queryGamePremadeRecords(dto)
   }
 
   updatePlayerTag<T extends UpdateTagDto>(dto: T) {

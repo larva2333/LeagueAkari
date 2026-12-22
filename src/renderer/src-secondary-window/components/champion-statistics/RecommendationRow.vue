@@ -1,17 +1,16 @@
 <template>
   <div
-    class="flex min-w-0 flex-col justify-center gap-2 text-xs last:mb-0"
+    class="flex min-w-0 flex-col justify-center gap-1 text-xs last:mb-0"
     :class="{
-      'mb-1 min-h-8': layout === 'compact',
-      'mb-3 min-h-8': layout === 'runes',
-      'mb-8 min-h-14': layout === 'skills'
+      'mb-0.5 min-h-7': layout === 'compact',
+      'mb-2 min-h-7': layout === 'runes',
+      'mb-1 min-h-7': layout === 'skills'
     }"
   >
-    <div class="flex min-w-0 items-center" :class="layout === 'skills' ? 'gap-0.5' : 'gap-1'">
-      <!-- 技能方案的序号宽度与加点表的行标签列一致。 -->
-      <RecommendationRank :rank="rank" :class="{ 'w-8': layout === 'skills' }" />
+    <div class="flex min-w-0 items-center gap-1">
+      <RecommendationRank :rank="rank" />
 
-      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-2">
+      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1 gap-y-1">
         <div
           class="flex min-w-0 flex-wrap items-center gap-1"
           :class="layout === 'skills' ? 'shrink-0' : 'flex-1'"
@@ -21,8 +20,8 @@
 
         <div
           v-if="$slots.metrics || $slots.actions"
-          class="ml-auto flex flex-wrap items-center justify-end gap-y-2"
-          :class="{ 'gap-x-3': layout === 'skills' }"
+          class="ml-auto flex items-center justify-end gap-y-2"
+          :class="layout === 'skills' ? 'shrink-0 flex-nowrap gap-x-2' : 'flex-wrap'"
         >
           <slot name="metrics" />
 

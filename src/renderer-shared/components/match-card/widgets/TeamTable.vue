@@ -148,7 +148,7 @@
                   <Robot />
                 </NIcon>
 
-                <div class="truncate">
+                <div class="min-w-0 flex-1 truncate">
                   <template v-if="hidePrivacy">
                     {{ resources.champions.name(participant.championId) }}
                   </template>
@@ -157,6 +157,33 @@
                     <template v-if="participant.tagLine">#{{ participant.tagLine }}</template>
                   </template>
                 </div>
+
+                <NTooltip v-if="premadeBadgeMap[participant.puuid]" :keep-alive-on-hover="false">
+                  <template #trigger>
+                    <span
+                      class="inline-flex size-3.5 shrink-0 items-center justify-center rounded-xs text-[10px] leading-none font-bold"
+                      :style="{
+                        backgroundColor: premadeBadgeMap[participant.puuid].backgroundColor,
+                        color: premadeBadgeMap[participant.puuid].textColor
+                      }"
+                    >
+                      {{ premadeBadgeMap[participant.puuid].label }}
+                    </span>
+                  </template>
+                  <span class="text-xs">
+                    {{
+                      t(
+                        premadeBadgeMap[participant.puuid].source === 'official'
+                          ? 'matchCard.premade.tooltipOfficial'
+                          : 'matchCard.premade.tooltipInferred',
+                        {
+                          team: premadeBadgeMap[participant.puuid].label,
+                          size: premadeBadgeMap[participant.puuid].size
+                        }
+                      )
+                    }}
+                  </span>
+                </NTooltip>
               </div>
             </template>
             <div class="flex items-center gap-1 text-xs" v-if="!hidePrivacy">
@@ -344,7 +371,8 @@ const { teamIdentifier, augmentSlots, hasRoleBoundItems } = defineProps<{
   hasRoleBoundItems: boolean
 }>()
 
-const { teams, participants, puuid, hidePrivacy, navigateToSummonerByPuuid } = useMatchCard()
+const { teams, participants, puuid, hidePrivacy, premadeBadgeMap, navigateToSummonerByPuuid } =
+  useMatchCard()
 
 const team = computed(() => {
   return teams.value.teamStatMap[teamIdentifier]

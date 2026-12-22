@@ -2,6 +2,7 @@ import { useInstance } from '@renderer-shared/shards'
 import { LoggerRenderer } from '@renderer-shared/shards/logger'
 import { ChampionDataRenderer } from '@secondary-window/shards/champion-data'
 import { OpggChampionDataLoader } from '@secondary-window/shards/champion-data/opgg/data-loader'
+import { Qq101ChampionDataLoader } from '@secondary-window/shards/champion-data/qq101/data-loader'
 import { useChampionDataStore } from '@secondary-window/shards/champion-data/store'
 import {
   type AramhexAugmentStats,
@@ -46,6 +47,7 @@ export function useMayhemRecommendations(
   const store = useChampionDataStore()
   const logger = useInstance(LoggerRenderer)
   const qq101 = new Qq101DataSource(api.qq101)
+  const qq101Loader = new Qq101ChampionDataLoader(qq101)
   const opgg = new OpggChampionDataLoader(api.opgg, logger)
   const aramhex = new AramhexDataSource()
   const official = shallowRef<Qq101MayhemDetails | null>(null)
@@ -55,9 +57,15 @@ export function useMayhemRecommendations(
   const stages = shallowRef<AramkitDetails | null>(null)
   const aramShop = shallowRef<Partial<Record<MayhemShopTab, Build[]>>>({})
   const shop = computed(() => {
+    const hasOfficialHex = Boolean(
+      official.value?.fateWeapons?.length ||
+        official.value?.shoeIds?.length ||
+        official.value?.summonerSpells?.length
+    )
     const tab = (key: MayhemShopTab) => {
       const rows = official.value?.[key]
       if (rows?.length) return { rows, source: 'qq101' }
+      if (key === 'starting' && hasOfficialHex) return { rows: [], source: 'qq101' }
       if (aramShop.value[key]?.length) return { rows: aramShop.value[key], source: 'opgg' }
       return {
         rows: key === 'core' && buildSource.value === 'aramhex' ? builds.value : [],
@@ -78,6 +86,7 @@ export function useMayhemRecommendations(
   const buildSource = ref<'qq101' | 'aramhex' | 'opgg'>('qq101')
   const skillSource = ref<'qq101' | 'opgg'>('qq101')
   const destiny = shallowRef<AramhexDestinyItems | null>(null)
+  const destinySource = ref<'qq101' | 'aramhex'>('qq101')
   const destinyLoading = ref(false)
   let destinyRequest: AbortController | undefined
   onScopeDispose(() => destinyRequest?.abort())
@@ -152,11 +161,30 @@ export function useMayhemRecommendations(
   watch([championId, band], () => {
     destinyRequest?.abort()
     destinyLoading.value = false
-    destiny.value = null
+    if (destinySource.value !== 'qq101') {
+      destiny.value = null
+    }
   })
 
   const loadDestiny = async () => {
     if (destiny.value || destinyLoading.value || !championId.value) return
+    const officialWeapons = official.value?.fateWeapons
+    if (officialWeapons?.length) {
+      destinySource.value = 'qq101'
+      destiny.value = {
+        band: null,
+        items: byWinRate(
+          officialWeapons.map((item) => ({
+            itemId: item.itemIds[0],
+            winRate: item.winRate,
+            games: 0,
+            wins: 0,
+            lowSample: false
+          }))
+        )
+      }
+      return
+    }
     const id = championId.value
     const selected = band.value
     const request = new AbortController()
@@ -165,6 +193,7 @@ export function useMayhemRecommendations(
     try {
       const result = await aramhex.loadDestinyItems(id, selected, request.signal)
       if (!request.signal.aborted) {
+        destinySource.value = 'aramhex'
         destiny.value = { ...result.data, items: byWinRate(result.data.items) }
       }
     } catch (error) {
@@ -192,6 +221,8 @@ export function useMayhemRecommendations(
       skills.value = []
       buildSource.value = 'qq101'
       skillSource.value = 'qq101'
+      destiny.value = null
+      destinySource.value = 'qq101'
       loading.value = id > 0
       if (id <= 0) return
 
@@ -208,12 +239,27 @@ export function useMayhemRecommendations(
 
       try {
         if (use101) {
-          const data = await qq101.getMayhemDetails(id, { signal }).catch((error) => {
+          const data = await qq101Loader.loadMayhemDetails(id, signal).catch((error) => {
             if (!signal.aborted) logger.warn('Mayhem', 'QQ101 details unavailable', error)
             return null
           })
           if (signal.aborted) return
           official.value = data
+          if (data?.fateWeapons?.length) {
+            destinySource.value = 'qq101'
+            destiny.value = {
+              band: null,
+              items: byWinRate(
+                data.fateWeapons.map((item) => ({
+                  itemId: item.itemIds[0],
+                  winRate: item.winRate,
+                  games: 0,
+                  wins: 0,
+                  lowSample: false
+                }))
+              )
+            }
+          }
           if (data) {
             builds.value = byWinRate(data.builds.length ? data.builds : data.core)
             skills.value = byWinRate(
@@ -234,7 +280,7 @@ export function useMayhemRecommendations(
           useOpgg &&
           (!builds.value.length ||
             !skills.value.length ||
-            Object.values(shop.value).some((tab) => !tab.rows.length))
+            (['items', 'boots', 'core'] as const).some((key) => !shop.value[key].rows.length))
         ) {
           const reference = await opgg.loadMayhemBuild(id, signal)
           if (signal.aborted) return
@@ -301,6 +347,7 @@ export function useMayhemRecommendations(
     buildSource,
     skillSource,
     destiny,
+    destinySource,
     destinyLoading,
     loadDestiny,
     loading,

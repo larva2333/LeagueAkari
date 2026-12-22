@@ -224,6 +224,8 @@ opgg:
     runes: Rune Builds
     abilityBuild: Ability Leveling
     skillEvolution: 'Level {{level}}: level R and evolve {{skill}}'
+    skillMaxFirst: Max
+    skillMaxSecond: 2nd
     runesFooter: Applying a build creates or replaces a rune page in the client.
     starterItemText: Starting Items
     prismItemText: Prism Tier Items
@@ -240,7 +242,7 @@ opgg:
       default: Default
       performance: Performance
       popular: Popularity
-    showAdvancedStats: Show Advanced
+    showAdvancedStats: Advanced
     synergies: Synergies
     balance:
       title: Balance

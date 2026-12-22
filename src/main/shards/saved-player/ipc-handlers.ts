@@ -1,6 +1,8 @@
 import type {
   EncounteredGameQueryDto,
   EncounteredGameSaveDto,
+  GamePremadeQueryDto,
+  GamePremadeSaveDto,
   OrderByDto,
   PaginationDto,
   QueryAllSavedPlayersDto,
@@ -58,6 +60,14 @@ export class SavedPlayerIpcHandlers {
 
     ipc.onCall(namespace, 'saveEncounteredGame', (_, dto: EncounteredGameSaveDto) => {
       return this.savedPlayer.saveEncounteredGame(dto)
+    })
+
+    ipc.onCall(namespace, 'saveGamePremadeRecord', (_, dto: GamePremadeSaveDto) => {
+      return this.savedPlayer.saveGamePremadeRecord(dto)
+    })
+
+    ipc.onCall(namespace, 'queryGamePremadeRecords', (_, query: GamePremadeQueryDto) => {
+      return this.savedPlayer.queryGamePremadeRecords(query)
     })
 
     ipc.onCall(namespace, 'getPlayerTags', (_, query: SavedPlayerQueryDto) => {

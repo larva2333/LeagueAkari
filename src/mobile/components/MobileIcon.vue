@@ -4,7 +4,7 @@
     :src="source"
     :alt="resource.name"
     class="resource-icon"
-    loading="lazy"
+    :loading="eager ? 'eager' : 'lazy'"
     @error="failed = true"
   />
   <span
@@ -20,13 +20,13 @@
 import type { MobileResource } from '@shared/lan-mobile'
 import { computed, ref, watch } from 'vue'
 
-const props = defineProps<{ resource: MobileResource; token: string }>()
+const props = defineProps<{ resource: MobileResource; eager?: boolean }>()
 const failed = ref(false)
 const source = computed(() => {
   const icon = props.resource.icon
   if (!icon) return null
   if (icon.source === 'url') return icon.path
-  return `/api/asset?path=${encodeURIComponent(icon.path)}&token=${encodeURIComponent(props.token)}`
+  return `/api/asset?path=${encodeURIComponent(icon.path)}`
 })
 watch(source, () => {
   failed.value = false

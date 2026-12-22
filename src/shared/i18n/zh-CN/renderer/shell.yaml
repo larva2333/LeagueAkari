@@ -140,7 +140,7 @@ titlebar:
     noticeSeeMore: 查看详情
     github: 项目主页
     secondaryWindow: $t(settings.multiWindow.secondaryWindow.title)
-    voiceAssistant: 语音助手（LolVoice）
+    voiceAssistant: 语音助手浮窗
     backgroundTasks: 后台任务
     toggleTheme:
       toLight: 切换至亮色
@@ -179,6 +179,7 @@ navigation:
       noClientTitle: 无可用客户端
       noClient: 当前无可用客户端，请启动游戏
       settings: 设置
+      voiceAssistant: 语音助手
       notConnected: 未连接
       unknown: 未知
       inConnectionLoop: 连接中...
@@ -229,3 +230,18 @@ secondaryWindow:
   overlayDetails: 符文与出装推荐
   hideOverlayDetails: 收起推荐详情
   showOverlayDetails: 查看符文/出装/加点
+voiceAssistant:
+  overlay:
+    gameOnly: 仅游戏
+    sendAll: 所有人
+    sendAllShort: 所有人
+    settings: 设置
+    collapse: 收起
+    expand: 展开
+    hide: 隐藏浮窗
+    copy: 复制
+    idleHint: 长按 {{key}} 说话
+    switchAllChat: 切换为所有人聊天
+    switchTeamChat: 切换为队伍聊天
+    resetPosition: 重置浮窗位置
+    repair: 修复并重启语音助手

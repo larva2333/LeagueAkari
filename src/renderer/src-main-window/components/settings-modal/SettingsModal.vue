@@ -53,7 +53,7 @@
             <span>{{ t('settings.multiWindow.title') }}</span>
           </div>
         </template>
-        <MultiWindowSettings />
+        <MultiWindowSettings v-model:tab-name="multiWindowTabName" />
       </NTabPane>
       <NTabPane name="storage">
         <template #tab>
@@ -97,7 +97,9 @@
 
 <script setup lang="ts">
 import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
+import { useInstance } from '@renderer-shared/shards'
 import { useAkariNavigationStep } from '@renderer-shared/shards/akari-navigation'
+import { VoiceAssistantRenderer } from '@renderer-shared/shards/voice-assistant'
 import { ToolFilled as ToolFilledIcon } from '@vicons/antd'
 import { Debug as DebugIcon, Layers as LayersIcon } from '@vicons/carbon'
 import {
@@ -116,7 +118,7 @@ import AppSettings from './AppSettings.vue'
 import DebugSettings from './DebugSettings.vue'
 import MatchHistorySettings from './MatchHistorySettings.vue'
 import MiscSettings from './MiscSettings.vue'
-import MultiWindowSettings from './MultiWindowSettings.vue'
+import MultiWindowSettings, { type MultiWindowSettingsTab } from './MultiWindowSettings.vue'
 import OngoingGameSettings from './OngoingGameSettings.vue'
 import { SETTINGS_MODAL_NAVIGATION_STEP_KEY, type SettingsTabName } from './navigation'
 import StorageSettings from './storage-settings/StorageSettings.vue'
@@ -131,6 +133,7 @@ const tabName = defineModel<SettingsTabName>('tabName', { default: 'basic' })
 const storageTabName = defineModel<StorageSettingsTabName>('storageTabName', {
   default: 'tagged-players'
 })
+const multiWindowTabName = ref<MultiWindowSettingsTab>('secondary')
 const tabsEl = useTemplateRef('tabs')
 const tabsAnimated = ref(true)
 const modalEntered = ref(false)
@@ -191,6 +194,47 @@ useAkariNavigationStep<SettingsTabName>({
 })
 
 const as = useAppCommonStore()
+const va = useInstance(VoiceAssistantRenderer)
+
+const scrollToVoiceAssistantSettings = async () => {
+  const alreadyOpen = show.value && modalEntered.value
+  tabsAnimated.value = false
+  tabName.value = 'multi-window'
+  multiWindowTabName.value = 'voice-assistant'
+  show.value = true
+
+  if (!alreadyOpen) {
+    const controller = new AbortController()
+    await waitUntilEntered(controller.signal)
+  }
+
+  await nextTick()
+  tabsAnimated.value = true
+
+  requestAnimationFrame(() => {
+    const target = document.querySelector<HTMLElement>('[data-voice-assistant-settings]')
+    if (!target) {
+      return
+    }
+
+    const scrollContainer = target.closest('.n-scrollbar-container') as HTMLElement | null
+    if (scrollContainer) {
+      const containerRect = scrollContainer.getBoundingClientRect()
+      const targetRect = target.getBoundingClientRect()
+      scrollContainer.scrollTop += targetRect.top - containerRect.top
+    } else {
+      target.scrollIntoView({
+        behavior: 'auto',
+        block: 'start',
+        inline: 'nearest'
+      })
+    }
+  })
+}
+
+va.onOpenSettings(() => {
+  void scrollToVoiceAssistantSettings()
+})
 
 watch(
   () => show.value,
@@ -280,6 +324,7 @@ onBeforeUnmount(() => {
 .settings-modal :global(.n-card-content) {
   flex: 1 1 0;
   min-height: 0;
+  padding-right: 4px !important;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -296,6 +341,7 @@ onBeforeUnmount(() => {
 
 .settings-modal :global(.settings-modal-tabs > .n-tabs-nav) {
   flex-shrink: 0;
+  padding-right: 12px;
 }
 
 .settings-modal :global(.settings-modal-tabs > .n-tabs-pane-wrapper) {
@@ -310,5 +356,14 @@ onBeforeUnmount(() => {
   height: 100%;
   min-height: 0;
   overflow: hidden;
+}
+
+.settings-modal :global(.settings-modal-tabs .n-tab-pane > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content),
+.settings-modal :global(.settings-modal-tabs .n-tab-pane > div > .n-scrollbar > .n-scrollbar-container > .n-scrollbar-content) {
+  padding-right: 12px;
+}
+
+.settings-modal :global(.settings-modal-tabs .n-tab-pane > div > .border-b) {
+  margin-right: 12px;
 }
 </style>

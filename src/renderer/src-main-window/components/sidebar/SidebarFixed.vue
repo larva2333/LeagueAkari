@@ -81,6 +81,45 @@
       <ClientConnection ref="client-connection-body" />
     </NPopover>
 
+    <NTooltip v-if="as.isWindows" placement="right" :disabled="!isCollapsed">
+      <template #trigger>
+        <div
+          ref="voice-assistant-item"
+          class="menu-item"
+          @click="handleToggleVoiceAssistant"
+        >
+          <div class="menu-item__inner">
+            <NIcon class="menu-item__icon">
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="2.5" width="8" height="11.5" rx="4" fill="currentColor" />
+                <path
+                  d="M4.5 10.75C4.5 14.9 7.86 18.25 12 18.25C16.14 18.25 19.5 14.9 19.5 10.75"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M12 18.25V21M8 21H16"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </NIcon>
+            <MarqueeText
+              class="menu-item__label"
+              :playing="!isCollapsed && voiceAssistantHovered"
+            >
+              {{ t('navigation.sidebar.status.voiceAssistant') }}
+            </MarqueeText>
+          </div>
+        </div>
+      </template>
+      <span class="menu-item-popover">
+        {{ t('navigation.sidebar.status.voiceAssistant') }}
+      </span>
+    </NTooltip>
+
     <NPopover placement="right-end" :duration="250">
       <template #trigger>
         <div class="menu-item">
@@ -118,12 +157,14 @@ import MarqueeText from '@renderer-shared/components/MarqueeText.vue'
 import StreamerModeMaskedText from '@renderer-shared/components/StreamerModeMaskedText.vue'
 import LanMobilePanel from '@renderer-shared/components/lan-mobile/LanMobilePanel.vue'
 import { useInstance } from '@renderer-shared/shards'
+import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
 import { useLeagueClientUxStore } from '@renderer-shared/shards/league-client-ux/store'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import { profileIconUri } from '@renderer-shared/shards/league-client/game-data-assets'
 import { useRespawnTimerStore } from '@renderer-shared/shards/respawn-timer/store'
 import { SelfUpdateRenderer } from '@renderer-shared/shards/self-update'
 import { useSelfUpdateStore } from '@renderer-shared/shards/self-update/store'
+import { VoiceAssistantRenderer } from '@renderer-shared/shards/voice-assistant'
 import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { useMainWindowStore } from '@renderer-shared/shards/window-manager/store'
 import { SummonerInfo } from '@shared/types/league-client/summoner'
@@ -151,8 +192,12 @@ const { isCollapsed = false } = defineProps<{
 const { t } = useTranslation()
 
 const connectionHovered = useElementHover(useTemplateRef<HTMLElement>('connection-item'))
+const voiceAssistantHovered = useElementHover(
+  useTemplateRef<HTMLElement>('voice-assistant-item')
+)
 const settingsHovered = useElementHover(useTemplateRef<HTMLElement>('settings-item'))
 
+const as = useAppCommonStore()
 const lcs = useLeagueClientStore()
 const lcuxs = useLeagueClientUxStore()
 const rts = useRespawnTimerStore()
@@ -161,7 +206,12 @@ const sus = useSelfUpdateStore()
 
 const pt = useInstance(PlayerTabsRenderer)
 const su = useInstance(SelfUpdateRenderer)
+const va = useInstance(VoiceAssistantRenderer)
 const wm = useInstance(WindowManagerRenderer)
+
+const handleToggleVoiceAssistant = () => {
+  void va.togglePanel()
+}
 
 const updateStatus = computed(() =>
   resolveUpdateStatusDisplay(sus.releaseInfo, sus.updateProgressInfo, sus.settings.ignoreVersion)

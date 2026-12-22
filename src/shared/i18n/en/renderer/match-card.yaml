@@ -17,6 +17,18 @@ matchCard:
     loading: Loading...
     noData: No data
     refresh: Refresh
+  premade:
+    inferLabel: Premade
+    reinferLabel: Re-infer
+    inferTooltip: Infer premade teams for this match (fetches recent matches on demand)
+    reinferTooltip: Re-infer premade teams for this match
+    tooltipOfficial: 'Recorded premade · Team {{team}} ({{size}} players)'
+    tooltipInferred: 'Inferred premade · Team {{team}} ({{size}} players)'
+    inferSuccess_one: 'Inferred {{count}} premade team'
+    inferSuccess_other: 'Inferred {{count}} premade teams'
+    inferEmpty: No clear premade teams found in recent match history
+    inferFailed: Not enough match histories loaded to infer premade teams
+    officialExists: Official premade data is already recorded for this match
   result:
     abort: Aborted
     remake: Remake

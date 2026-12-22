@@ -1,4 +1,5 @@
 import type { AramhexBand } from '@shared/data-sources/aramhex'
+import type { VoiceAssistantDockEdge } from '@shared/shards/voice-assistant'
 import {
   type BackgroundMaterialSetting,
   type DownloadTask,
@@ -157,6 +158,23 @@ export const useCdTimerWindowStore = defineStore(
       supportedGameModes,
       gameTime,
       ...basicWindowState
+    }
+  }
+)
+
+export const useVoiceAssistantWindowStore = defineStore(
+  'shard:window-manager-renderer/voice-assistant-window',
+  () => {
+    const settings = shallowReactive({
+      pinned: true,
+      opacity: 1,
+      docked: false,
+      dockEdge: '' as VoiceAssistantDockEdge
+    })
+
+    return {
+      ...useBasicWindowStates(),
+      settings
     }
   }
 )

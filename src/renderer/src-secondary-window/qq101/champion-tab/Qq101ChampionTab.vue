@@ -1,6 +1,6 @@
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-1 px-2 pt-1 pb-2">
-    <div class="query-filter-row">
+    <div v-if="!compact" class="query-filter-row">
       <Qq101ModeSelect
         :disabled="readOnly"
         :value="view.mode"
@@ -32,17 +32,14 @@
       </template>
     </div>
     <SettingsSectionProvider :viewport="viewport">
-      <ChampionSectionNavigation source="qq101" />
+      <ChampionSectionNavigation v-if="!compact" source="qq101" />
       <NScrollbar ref="scrollbar" class="min-h-0 flex-1" content-class="flex min-h-full flex-col">
-        <ChampionTabFrame :champion-id="view.championId" content-class="gap-3">
+        <ChampionTabFrame :champion-id="view.championId" content-class="@container gap-3">
           <ChampionTabHeader
             v-if="!positionGate"
             :champion-id="view.championId"
-            :tier="
-              summary && 'strengthTier' in summary && summary.strengthTier
-                ? Number(summary.strengthTier.slice(1))
-                : null
-            "
+            :compact="compact"
+            :tier="summaryTier"
             :position="
               view.mode === 'ranked' && view.position
                 ? {
@@ -107,7 +104,7 @@
               }}</NButton>
             </template>
           </ChampionTabPlaceholder>
-          <div v-else class="flex flex-col gap-3">
+          <div v-else class="grid grid-cols-1 items-start gap-2 @[620px]:grid-cols-2">
             <template v-for="panel in panels" :key="panel.key">
               <SettingsSection
                 v-if="panel.key === 'runes' && view.mode === 'ranked'"
@@ -128,7 +125,7 @@
                   :chapter="panel.key"
                   @retry="retry(panel.key)"
                 />
-                <div v-else-if="view.sections.runes.status === 'ready'" class="p-3">
+                <div v-else-if="view.sections.runes.status === 'ready'" class="px-2 py-1.5">
                   <RecommendationRow
                     v-for="(page, index) in view.sections.runes.data.pages.slice(
                       0,
@@ -177,6 +174,7 @@
                 v-if="panel.key === 'trend' || panel.key === 'durations'"
                 :section-id="kebabCase(panel.key)"
                 :title="t(`qq101.details.${panel.key}`)"
+                class="@[620px]:col-span-2"
               >
                 <SectionRequestStatus
                   v-if="panel.state.status !== 'ready'"
@@ -189,6 +187,7 @@
               <MatchupSection
                 v-if="panel.key === 'matchups'"
                 :tables="panel.tables"
+                class="@[620px]:col-span-2"
                 @champion="openChampion($event)"
               >
                 <template v-if="panel.state.status !== 'ready'" #placeholder>
@@ -205,6 +204,7 @@
                   :key="section.title"
                   :section-id="kebabCase(section.title)"
                   :title="t(`qq101.details.${section.title}`)"
+                  :class="section.title === 'augments' ? '@[620px]:col-span-2' : ''"
                 >
                   <template #headerSuffix>
                     <div class="flex max-w-full flex-wrap items-center justify-end gap-x-3 gap-y-2">
@@ -248,6 +248,7 @@
                   <RecommendationList
                     v-else
                     :section="section"
+                    :champion-id="view.championId"
                     :rows="
                       section.rows.slice(
                         0,
@@ -279,6 +280,7 @@
                 v-if="panel.key === 'jungle' && view.mode === 'ranked'"
                 section-id="jungle"
                 :title="t('qq101.details.route')"
+                class="@[620px]:col-span-2"
               >
                 <template #headerSuffix>
                   <div
@@ -372,6 +374,7 @@ import ChampionTabHeader from '@secondary-window/components/champion-tab/Champio
 import ChampionTabPlaceholder from '@secondary-window/components/champion-tab/ChampionTabPlaceholder.vue'
 import ChampionTabHeaderStat from '@secondary-window/components/champion-tab/ChampionTabHeaderStat.vue'
 import { useQq101Page } from '../context'
+import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
 import { useTranslation } from 'i18next-vue'
 import kebabCase from 'lodash/kebabCase'
 import { NButton, NFlex, NRadioGroup, NScrollbar } from 'naive-ui'
@@ -386,9 +389,12 @@ import SectionRequestStatus from './SectionRequestStatus.vue'
 import StatisticValue from '@secondary-window/components/champion-statistics/StatisticValue.vue'
 import RecommendationRow from '@secondary-window/components/champion-statistics/RecommendationRow.vue'
 import RecommendationSequence from '@secondary-window/components/champion-statistics/RecommendationSequence.vue'
+import { parseGradeTier } from '@secondary-window/activity/champion-bench/grade-tier'
 import { formatCount } from '../format'
 import { jungleCampIcons } from './jungle-camps'
 import { detailPanels, type DetailTable } from './presentation'
+
+const { compact = false } = defineProps<{ compact?: boolean }>()
 
 const {
   pageState: page,
@@ -404,6 +410,7 @@ const {
 } = useQq101Page()
 
 const { t } = useTranslation()
+const resources = useAkariResourceProvider()
 const { getWinRateColor } = useWinRateTheme()
 const lcs = useLeagueClientStore()
 const viewport = useScrollbarViewport('scrollbar')
@@ -424,6 +431,23 @@ const summary = computed(() => {
   }
 
   return data.summary.status === 'ready' ? data.summary.data.champions[0] : null
+})
+
+const summaryTier = computed(() => {
+  const current = summary.value
+  if (!current) {
+    return null
+  }
+
+  if ('strengthTier' in current && current.strengthTier) {
+    return parseGradeTier(current.strengthTier)
+  }
+
+  if ('tier' in current && typeof current.tier === 'string') {
+    return parseGradeTier(current.tier)
+  }
+
+  return null
 })
 
 const positionGate = computed(() => {
@@ -461,7 +485,7 @@ const toggleSection = (key: string, expanded: boolean) => {
 const augmentRarities = ['all', 'kSilver', 'kGold', 'kPrismatic'] as const
 const rarity = ref('all')
 
-const panels = computed(() => detailPanels(view.value, rarity.value))
+const panels = computed(() => detailPanels(view.value, rarity.value, resources))
 
 const positions = computed(() =>
   view.value.mode === 'ranked' && view.value.sections.positions.status === 'ready'

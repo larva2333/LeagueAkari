@@ -17,6 +17,17 @@ matchCard:
     loading: 加载中...
     noData: 暂无数据
     refresh: 刷新
+  premade:
+    inferLabel: 推断组队
+    reinferLabel: 重新推断
+    inferTooltip: 推断本局预组队（按需拉取本局玩家近期战绩）
+    reinferTooltip: 重新推断本局预组队
+    tooltipOfficial: '已记录预组队 · 小队 {{team}}（{{size}} 人）'
+    tooltipInferred: '推断预组队 · 小队 {{team}}（{{size}} 人）'
+    inferSuccess: '已推断出 {{count}} 个预组队小队'
+    inferEmpty: 未在近期战绩中发现明显的预组队
+    inferFailed: 拉取战绩不足，暂时无法推断预组队
+    officialExists: 本局已有官方记录的预组队信息
   result:
     abort: 被终止
     remake: 重开

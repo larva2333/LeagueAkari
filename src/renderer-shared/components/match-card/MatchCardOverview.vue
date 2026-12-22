@@ -274,14 +274,14 @@
             <ChampionIcon :champion-id="player.championId" class="size-4 shrink-0 rounded" />
 
             <!-- maybe a bot player -->
-            <NIcon class="text-la-fg/80" v-if="!player.puuid || player.puuid === EMPTY_PUUID">
+            <NIcon class="text-la-fg/80 shrink-0" v-if="!player.puuid || player.puuid === EMPTY_PUUID">
               <Robot />
             </NIcon>
 
             <NTooltip :keep-alive-on-hover="false">
               <template #trigger>
                 <div
-                  class="group-hover:text-la-fg truncate text-xs transition-colors"
+                  class="group-hover:text-la-fg min-w-0 flex-1 truncate text-xs transition-colors"
                   :class="{
                     'text-la-fg/90 font-bold': player.puuid === puuid,
                     'text-la-fg/80': player.puuid !== puuid
@@ -300,6 +300,34 @@
               <div class="flex items-center gap-1 text-xs" v-else>
                 <span class="font-bold">{{ resources.champions.name(player.championId) }}</span>
               </div>
+            </NTooltip>
+
+            <!-- premade badge (aligned trailing column) -->
+            <NTooltip v-if="premadeBadgeMap[player.puuid]" :keep-alive-on-hover="false">
+              <template #trigger>
+                <span
+                  class="inline-flex size-3.5 shrink-0 items-center justify-center rounded-xs text-[10px] leading-none font-bold"
+                  :style="{
+                    backgroundColor: premadeBadgeMap[player.puuid].backgroundColor,
+                    color: premadeBadgeMap[player.puuid].textColor
+                  }"
+                >
+                  {{ premadeBadgeMap[player.puuid].label }}
+                </span>
+              </template>
+              <span class="text-xs">
+                {{
+                  t(
+                    premadeBadgeMap[player.puuid].source === 'official'
+                      ? 'matchCard.premade.tooltipOfficial'
+                      : 'matchCard.premade.tooltipInferred',
+                    {
+                      team: premadeBadgeMap[player.puuid].label,
+                      size: premadeBadgeMap[player.puuid].size
+                    }
+                  )
+                }}
+              </span>
             </NTooltip>
           </div>
 
@@ -334,14 +362,14 @@
             <!-- player champion avatar -->
             <ChampionIcon :champion-id="player.championId" class="size-4 shrink-0 rounded" />
 
-            <NIcon class="text-la-fg/80" v-if="!player.puuid || player.puuid === EMPTY_PUUID">
+            <NIcon class="text-la-fg/80 shrink-0" v-if="!player.puuid || player.puuid === EMPTY_PUUID">
               <Robot />
             </NIcon>
 
             <NTooltip :keep-alive-on-hover="false">
               <template #trigger>
                 <div
-                  class="group-hover:text-la-fg truncate text-xs transition-colors"
+                  class="group-hover:text-la-fg min-w-0 flex-1 truncate text-xs transition-colors"
                   :class="{
                     'text-la-fg/90 font-bold': player.puuid === puuid,
                     'text-la-fg/80': player.puuid !== puuid
@@ -360,6 +388,34 @@
               <div class="flex items-center gap-1 text-xs" v-else>
                 <span class="font-bold">{{ resources.champions.name(player.championId) }}</span>
               </div>
+            </NTooltip>
+
+            <!-- premade badge (aligned trailing column) -->
+            <NTooltip v-if="premadeBadgeMap[player.puuid]" :keep-alive-on-hover="false">
+              <template #trigger>
+                <span
+                  class="inline-flex size-3.5 shrink-0 items-center justify-center rounded-xs text-[10px] leading-none font-bold"
+                  :style="{
+                    backgroundColor: premadeBadgeMap[player.puuid].backgroundColor,
+                    color: premadeBadgeMap[player.puuid].textColor
+                  }"
+                >
+                  {{ premadeBadgeMap[player.puuid].label }}
+                </span>
+              </template>
+              <span class="text-xs">
+                {{
+                  t(
+                    premadeBadgeMap[player.puuid].source === 'official'
+                      ? 'matchCard.premade.tooltipOfficial'
+                      : 'matchCard.premade.tooltipInferred',
+                    {
+                      team: premadeBadgeMap[player.puuid].label,
+                      size: premadeBadgeMap[player.puuid].size
+                    }
+                  )
+                }}
+              </span>
             </NTooltip>
           </div>
         </div>
@@ -481,6 +537,7 @@ const {
   participants,
   isExpanded,
   hidePrivacy,
+  premadeBadgeMap,
   navigateToSummonerByPuuid
 } = useMatchCard()
 

@@ -26,11 +26,21 @@
             :label-width="260"
           >
             <NInputNumber
-              class="w-25!"
-              :value="store.settings.autoAcceptDelaySeconds"
-              @update:value="(value) => shard.setAutoAcceptDelaySeconds(value || 0)"
+              class="stepper-only w-25!"
+              :value="Math.min(5, Math.max(0, store.settings.autoAcceptDelaySeconds))"
+              @update:value="
+                (value) => shard.setAutoAcceptDelaySeconds(Math.min(5, Math.max(0, value ?? 0)))
+              "
+              :input-props="{
+                tabindex: -1,
+                inputmode: 'none',
+                onKeydown: preventEdit,
+                onPaste: preventEdit,
+                onDrop: preventEdit
+              }"
+              :keyboard="{ ArrowUp: false, ArrowDown: false }"
               :min="0"
-              :max="10"
+              :max="5"
               size="small"
             />
           </SettingsRow>
@@ -114,11 +124,21 @@
             :label-width="260"
           >
             <NInputNumber
-              class="w-25!"
-              :value="store.settings.autoMatchmakingMinimumMembers"
-              @update:value="(val) => shard.setAutoMatchmakingMinimumMembers(val || 1)"
+              class="stepper-only w-25!"
+              :value="Math.min(5, Math.max(1, store.settings.autoMatchmakingMinimumMembers))"
+              @update:value="
+                (val) => shard.setAutoMatchmakingMinimumMembers(Math.min(5, Math.max(1, val ?? 1)))
+              "
+              :input-props="{
+                tabindex: -1,
+                inputmode: 'none',
+                onKeydown: preventEdit,
+                onPaste: preventEdit,
+                onDrop: preventEdit
+              }"
+              :keyboard="{ ArrowUp: false, ArrowDown: false }"
               :min="1"
-              :max="99"
+              :max="5"
               size="small"
             />
           </SettingsRow>
@@ -129,11 +149,22 @@
             :label-width="260"
           >
             <NInputNumber
-              class="w-25!"
-              :value="store.settings.autoMatchmakingDelaySeconds"
-              @update:value="(value) => shard.setAutoMatchmakingDelaySeconds(value || 0)"
+              class="stepper-only w-25!"
+              :value="Math.min(5, Math.max(0, store.settings.autoMatchmakingDelaySeconds))"
+              @update:value="
+                (value) => shard.setAutoMatchmakingDelaySeconds(Math.min(5, Math.max(0, value ?? 0)))
+              "
+              :input-props="{
+                tabindex: -1,
+                inputmode: 'none',
+                onKeydown: preventEdit,
+                onPaste: preventEdit,
+                onDrop: preventEdit
+              }"
+              :keyboard="{ ArrowUp: false, ArrowDown: false }"
               placeholder="秒"
               :min="0"
+              :max="5"
               size="small"
             />
           </SettingsRow>
@@ -496,4 +527,17 @@ const handleChangeInvitationStrategy = (queueType: string, strategy: string) => 
   newObj[queueType] = strategy
   shard.setInvitationHandlingStrategies(newObj)
 }
+
+const preventEdit = (event: Event) => {
+  event.preventDefault()
+}
 </script>
+
+<style scoped>
+.stepper-only :deep(.n-input__input-el) {
+  pointer-events: none;
+  user-select: none;
+  caret-color: transparent;
+  cursor: default;
+}
+</style>

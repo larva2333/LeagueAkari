@@ -1,10 +1,10 @@
 <template>
-  <div>
+  <div :class="{ 'lan-mobile-compact': compact }">
     <SettingsRow
       :label="t('lanMobile.settings.enableLabel')"
       :label-description="compact ? undefined : t('lanMobile.settings.description')"
       :label-width="400"
-      :gap="compact ? 12 : 48"
+      :gap="compact ? 8 : 48"
       :no-x-padding="compact"
     >
       <NSwitch
@@ -18,12 +18,13 @@
       :label="t('lanMobile.settings.portLabel')"
       :label-description="compact ? undefined : t('lanMobile.settings.portDescription')"
       :label-width="400"
-      :gap="compact ? 12 : 48"
+      :gap="compact ? 8 : 48"
       :no-x-padding="compact"
     >
       <NInputNumber
         size="small"
-        class="w-36!"
+        :class="compact ? 'w-24!' : 'w-36!'"
+        :show-button="!compact"
         :value="store.settings.port"
         :min="1024"
         :max="65535"
@@ -37,20 +38,20 @@
       :label="t('lanMobile.settings.applyLabel')"
       :label-description="compact ? undefined : t('lanMobile.settings.applyDescription')"
       :label-width="400"
-      :gap="compact ? 12 : 48"
+      :gap="compact ? 8 : 48"
       :no-x-padding="compact"
     >
       <NSwitch size="small" :value="store.settings.allowApply" @update:value="setAllowApply" />
     </SettingsRow>
     <SettingsRow
       :label="t('lanMobile.settings.addressLabel')"
-      :label-description="t('lanMobile.settings.addressDescription')"
+      :label-description="compact ? undefined : t('lanMobile.settings.addressDescription')"
       :label-width="400"
-      :gap="compact ? 12 : 48"
+      :gap="compact ? 8 : 48"
       control-full-line
       :no-x-padding="compact"
     >
-      <div class="flex w-full min-w-0 flex-col gap-2">
+      <div class="flex w-full min-w-0 flex-col" :class="compact ? 'gap-1.5' : 'gap-2'">
         <div
           v-if="store.state.error"
           class="text-xs text-orange-600 dark:text-orange-300"
@@ -65,9 +66,12 @@
           <div
             v-for="address in store.state.addresses"
             :key="address"
-            class="flex flex-wrap items-center gap-2"
+            class="flex flex-wrap items-center"
+            :class="compact ? 'gap-1.5' : 'gap-2'"
           >
-            <span class="mr-auto font-mono text-xs">{{ addressOrigin(address) }}</span>
+            <span class="mr-auto font-mono" :class="compact ? 'text-[11px]' : 'text-xs'">{{
+              addressOrigin(address)
+            }}</span>
             <NButton size="tiny" secondary @click="copyAddress(address)">{{
               t('lanMobile.settings.copy')
             }}</NButton>
@@ -87,14 +91,26 @@
           <div v-if="loopbackOnly" class="text-xs text-orange-600 dark:text-orange-300">
             {{ t('lanMobile.settings.loopbackOnly') }}
           </div>
-          <span class="text-xs text-black/50 dark:text-white/50">{{
-            t(store.state.desktopAvailable ? 'lanMobile.clients' : 'lanMobile.settings.waiting', {
-              count: store.state.clientCount
-            })
-          }}</span>
+          <div
+            class="flex items-center justify-between gap-2"
+            :class="compact ? 'pt-0.5' : ''"
+          >
+            <span class="text-[11px] text-black/50 dark:text-white/50">{{
+              t(store.state.desktopAvailable ? 'lanMobile.clients' : 'lanMobile.settings.waiting', {
+                count: store.state.clientCount
+              })
+            }}</span>
+            <NButton
+              v-if="compact && store.settings.enabled"
+              size="tiny"
+              secondary
+              @click="restart"
+              >{{ t('lanMobile.settings.restart') }}</NButton
+            >
+          </div>
         </template>
         <NButton
-          v-if="store.settings.enabled"
+          v-if="!compact && store.settings.enabled"
           size="tiny"
           secondary
           class="self-start"
@@ -152,3 +168,29 @@ const copyAddress = async (address: string) => {
   }
 }
 </script>
+
+<style scoped>
+.lan-mobile-compact :deep(.settings-row) {
+  min-height: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.lan-mobile-compact :deep(.settings-row--control-full-line) {
+  row-gap: 4px;
+}
+
+.lan-mobile-compact :deep(.settings-row-label) {
+  flex: 1 1 auto;
+}
+
+.lan-mobile-compact :deep(.settings-row-control) {
+  flex: 0 0 auto;
+  max-width: none;
+}
+
+.lan-mobile-compact :deep(.settings-row-label-main) {
+  font-size: 12px;
+  line-height: 1.35;
+}
+</style>

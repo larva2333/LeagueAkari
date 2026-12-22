@@ -16,6 +16,12 @@ import {
   toValue
 } from 'vue'
 
+import type { MatchCardPremadeInfo } from './types'
+import {
+  type MatchCardPremadeBadge,
+  buildMatchCardPremadeBadgeMap
+} from './utils/premade'
+
 export type MatchCardContext = {
   isExpanded: Ref<boolean>
   puuid: Ref<string | undefined>
@@ -25,6 +31,10 @@ export type MatchCardContext = {
   loadingDetails: Ref<boolean>
   replayState: Ref<ReplayDownloadProgress | null | undefined>
   canDryRunOngoingGame: Ref<boolean>
+  premadeInfo: Ref<MatchCardPremadeInfo | null | undefined>
+  premadeLoading: Ref<boolean>
+  canInferPremade: Ref<boolean>
+  premadeBadgeMap: Ref<Record<string, MatchCardPremadeBadge>>
 
   basicInfo: Ref<ReturnType<typeof toBasicInfo>>
   participants: Ref<ReturnType<typeof toParticipants>>
@@ -40,6 +50,7 @@ export type MatchCardContext = {
   watchReplay: (gameId: number) => void
   loadDetails: (gameId: number) => void
   dryRunOngoingGame: () => void
+  inferPremade: () => void
 }
 
 export const MatchCardContextKey: InjectionKey<MatchCardContext> = Symbol('MatchCardContext')
@@ -63,12 +74,16 @@ export function provideMatchCard(props: {
   loadingDetails: MaybeRefOrGetter<boolean>
   replayState: MaybeRefOrGetter<ReplayDownloadProgress | null>
   canDryRunOngoingGame: MaybeRefOrGetter<boolean>
+  premadeInfo: MaybeRefOrGetter<MatchCardPremadeInfo | null | undefined>
+  premadeLoading: MaybeRefOrGetter<boolean>
+  canInferPremade: MaybeRefOrGetter<boolean>
 
   navigateToSummonerByPuuid: (puuid: string, setCurrent?: boolean) => void
   loadReplay: (gameId: number) => void
   watchReplay: (gameId: number) => void
   loadDetails: (gameId: number) => void
   dryRunOngoingGame: (draft: DraftOptions) => void
+  inferPremade: (summary: LcuOrSgpGameSummary) => void
 }) {
   const basicInfo = computed(() => toBasicInfo(toValue(props.summary)))
   const participants = computed(() => toParticipants(toValue(props.summary), basicInfo.value))
@@ -90,6 +105,10 @@ export function provideMatchCard(props: {
     if (!participant.value) return null
     return teams.value.teamStatMap[participant.value.teamIdentifier] ?? null
   })
+
+  const premadeBadgeMap = computed(() =>
+    buildMatchCardPremadeBadgeMap(toValue(props.premadeInfo), participants.value, teams.value)
+  )
 
   const draftOptions = computed<DraftOptions>(() => {
     const focusedPuuid = toValue(props.puuid)
@@ -139,6 +158,10 @@ export function provideMatchCard(props: {
     replayState: toRef(props.replayState),
     hidePrivacy: toRef(props.hidePrivacy),
     canDryRunOngoingGame: toRef(props.canDryRunOngoingGame),
+    premadeInfo: toRef(props.premadeInfo),
+    premadeLoading: toRef(props.premadeLoading),
+    canInferPremade: toRef(props.canInferPremade),
+    premadeBadgeMap,
 
     // computed states
     basicInfo,
@@ -160,6 +183,13 @@ export function provideMatchCard(props: {
       }
 
       props.dryRunOngoingGame(draftOptions.value)
+    },
+    inferPremade: () => {
+      if (!toValue(props.canInferPremade) || toValue(props.premadeLoading)) {
+        return
+      }
+
+      props.inferPremade(toValue(props.summary))
     }
   })
 }

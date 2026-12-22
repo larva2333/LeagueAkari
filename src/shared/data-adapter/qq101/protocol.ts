@@ -381,16 +381,248 @@ export function parseQq101AramChampions(response: Qq101EncodedResponse, date: st
   return { date, champions: rows(data === null ? '' : data.listcollect).map(aramChampion) }
 }
 
+const HEX_STATION_TIER_MAP: Record<string, string> = {
+  S: 'T0',
+  A: 'T1',
+  B: 'T2',
+  C: 'T3',
+  D: 'T4'
+}
+
+const HEX_STATION_QUALITY_MAP: Record<string, Exclude<Qq101AugmentQuality, '255'>> = {
+  '1': 'kSilver',
+  '2': 'kGold',
+  '3': 'kPrismatic'
+}
+
+function parseHexStationPayload(response: Qq101EncodedResponse): Record<string, string> | null {
+  if (response.code !== 0) {
+    throw new Error(`QQ101 ${response.code}: ${response.msg}`)
+  }
+
+  return response.data.result === '' ? null : JSON.parse(response.data.result)
+}
+
 export function parseQq101MayhemChampions(response: Qq101EncodedResponse, date: string) {
   const data = payload<'aram'>(response)
 
   return {
     date,
-    champions: rows(data === null ? '' : data.listcollect).map((row) => ({
-      ...aramChampion(row),
-      lowestRankAugmentIds: ids(row[10])
+    champions: rows(data === null ? '' : data.listcollect).map(
+      (row): ReturnType<typeof aramChampion> & {
+        lowestRankAugmentIds: number[]
+        officialTier?: string
+      } => ({
+        ...aramChampion(row),
+        lowestRankAugmentIds: ids(row[10])
+      })
+    )
+  }
+}
+
+export function parseQq101HexStationHeroRank(response: Qq101EncodedResponse) {
+  const data = parseHexStationPayload(response)
+
+  return {
+    date: data === null ? '' : String(data.dtstatdate ?? ''),
+    champions: rows(data === null ? '' : (data.datadetails ?? data.data_details ?? '')).map(
+      (row) => ({
+        rank: Number(row[0]),
+        championId: Number(row[1]),
+        rankChange: 0,
+        winRate: Number(row[3]) / 100,
+        pickRate: Number(row[5]) / 100,
+        bestPartners: [] as {
+          championId: number
+          pickRate: number
+          winRate: number
+          rank: number
+        }[],
+        averageDeathTimeSeconds: 0,
+        killParticipationRate: 0,
+        damageShare: 0,
+        damageTakenShare: 0,
+        lowestRankAugmentIds: [] as number[],
+        officialTier: HEX_STATION_TIER_MAP[row[2]] as string | undefined
+      })
+    )
+  }
+}
+
+export function parseQq101HexStationAugmentRank(response: Qq101EncodedResponse) {
+  const data = parseHexStationPayload(response)
+  const parsed = rows(data === null ? '' : (data.datadetails ?? data.data_details ?? ''))
+    .map((row) => {
+      const rarity = Number(row[2])
+      return {
+        augmentId: Number(row[1]),
+        augmentTier: rarity > 0 ? rarity : null,
+        sourceRank: Number(row[0]),
+        pickRate: Number(row[6]) / 100,
+        winRate: Number(row[4]) / 100
+      }
+    })
+    .filter((row) => row.augmentId > 0)
+
+  const winRanks = new Map(
+    [...parsed]
+      .sort((a, b) => b.winRate - a.winRate || a.sourceRank - b.sourceRank)
+      .map((row, index) => [row.augmentId, index + 1])
+  )
+  const pickRanks = new Map(
+    [...parsed]
+      .sort((a, b) => b.pickRate - a.pickRate || a.sourceRank - b.sourceRank)
+      .map((row, index) => [row.augmentId, index + 1])
+  )
+
+  return {
+    date: data === null ? '' : String(data.dtstatdate ?? ''),
+    augments: parsed.map((row) => ({
+      augmentId: row.augmentId,
+      augmentTier: row.augmentTier,
+      pickRate: row.pickRate,
+      pickRank: pickRanks.get(row.augmentId) ?? row.sourceRank,
+      pickRankChange: 0,
+      pickRankImprovement: 0,
+      winRate: row.winRate,
+      winRank: winRanks.get(row.augmentId) ?? row.sourceRank,
+      winRankChange: 0,
+      winRankImprovement: 0,
+      bestChampions: [] as { championId: number }[]
     }))
   }
+}
+
+export function parseQq101HexStationHeroAugments(
+  response: Qq101EncodedResponse,
+  championId: number
+) {
+  const data = parseHexStationPayload(response)
+
+  return rows(data === null ? '' : (data.data_details ?? data.datadetails ?? ''))
+    .filter((row) => Number(row[1]) > 0)
+    .map((row, index) => ({
+      rank: index + 1,
+      championId,
+      augmentId: Number(row[1]),
+      quality: HEX_STATION_QUALITY_MAP[row[2]] ?? null,
+      // hex_hero_augment_performance provides sample count in row[4], not pickRate.
+      pickRate: null as number | null,
+      winRate: Number(row[5]) / 100,
+      sample: Number(row[4]) || 0,
+      lift: Number(row[6]),
+      reliable: Number(row[7]),
+      upper: Number(row[8]),
+      grade: row[9] || null
+    }))
+}
+
+export function parseQq101HexStationHeroShoesCore(response: Qq101EncodedResponse) {
+  const data = parseHexStationPayload(response)
+  const parseEntries = (raw: string | undefined) =>
+    rows(raw ?? '')
+      .map((row) => ({
+        itemIds: ids(row[0]),
+        winRate: Number(row[2]) / 100,
+        pickRate: Number(row[4]) / 100,
+        sample: Number(row[5]) || 0
+      }))
+      .filter(
+        (entry) =>
+          entry.itemIds.length > 0 &&
+          entry.itemIds.every((id) => id > 0) &&
+          entry.sample >= 300 &&
+          entry.pickRate >= 0.015
+      )
+      .sort((a, b) => b.winRate - a.winRate || b.pickRate - a.pickRate)
+      .slice(0, 10)
+      .map(({ sample: _sample, ...entry }, index) => ({
+        rank: index + 1,
+        ...entry
+      }))
+
+  return {
+    date: data === null ? '' : String(data.dtstatdate ?? ''),
+    boots: parseEntries(data?.shoes_details),
+    core: parseEntries(data?.triple_details)
+  }
+}
+
+export function parseQq101HexStationHeroEquipPerf(response: Qq101EncodedResponse) {
+  const data = parseHexStationPayload(response)
+
+  return rows(data === null ? '' : (data.datadetails ?? data.data_details ?? ''))
+    .map((row) => ({
+      itemId: Number(row[0]),
+      winRate: Number(row[1]) / 100,
+      pickRate: Number(row[2]) / 100,
+      sample: Number(row[3]) || 0
+    }))
+    .filter((entry) => entry.itemId > 0)
+    .sort((a, b) => b.winRate - a.winRate || b.pickRate - a.pickRate)
+    .map(({ itemId, winRate, pickRate, sample }, index) => ({
+      rank: index + 1,
+      itemIds: [itemId],
+      winRate,
+      pickRate,
+      sample
+    }))
+}
+
+export function parseQq101HexStationHeroFateWeapons(response: Qq101EncodedResponse) {
+  const data = parseHexStationPayload(response)
+  const seen = new Set<number>()
+  const candidates = rows(data === null ? '' : (data.data_details ?? data.datadetails ?? ''))
+    .map((row) => ({
+      itemId: Number(row[1]),
+      winRate: Number(row[4]) / 100,
+      pickRate: Number(row[5]) / 100
+    }))
+    .filter((entry) => {
+      if (entry.itemId <= 0 || seen.has(entry.itemId) || entry.pickRate < 0.015) {
+        return false
+      }
+      seen.add(entry.itemId)
+      return true
+    })
+
+  if (!candidates.length) {
+    return [] as { rank: number; itemIds: number[]; pickRate: number; winRate: number }[]
+  }
+
+  const topPick = [...candidates].sort((a, b) => b.pickRate - a.pickRate || b.winRate - a.winRate)[0]
+  const topWin = [...candidates].sort((a, b) => b.winRate - a.winRate || b.pickRate - a.pickRate)[0]
+  const picked = topPick.itemId === topWin.itemId ? [topPick] : [topPick, topWin]
+
+  return picked.map((entry, index) => ({
+    rank: index + 1,
+    itemIds: [entry.itemId],
+    pickRate: entry.pickRate,
+    winRate: entry.winRate
+  }))
+}
+
+export function parseQq101HexStationHeroSummonerSkills(response: Qq101EncodedResponse) {
+  const data = parseHexStationPayload(response)
+
+  return rows(data === null ? '' : (data.datadetails ?? data.data_details ?? ''))
+    .map((row) => ({
+      summonerSpellIds: ids(row[0]),
+      winRate: Number(row[2]) / 100,
+      pickRate: Number(row[4]) / 100
+    }))
+    .filter(
+      (entry) =>
+        entry.summonerSpellIds.length > 0 &&
+        entry.summonerSpellIds.every((id) => id > 0) &&
+        entry.pickRate >= 0.01
+    )
+    .sort((a, b) => b.winRate - a.winRate || b.pickRate - a.pickRate)
+    .slice(0, 6)
+    .map((entry, index) => ({
+      rank: index + 1,
+      ...entry
+    }))
 }
 
 export function parseQq101MayhemAugments(response: Qq101EncodedResponse) {
@@ -472,14 +704,28 @@ export function parseQq101MayhemDetails(response: Qq101EncodedResponse, champion
     split(value, '&').flatMap((group) => {
       const [quality, entries] = group.split(':')
 
-      return rows(entries, '|').map(([rank, champion, augmentId, , pickRate, grade]) => ({
-        rank: Number(rank),
-        championId: Number(champion),
-        augmentId: Number(augmentId),
-        quality: quality === '255' ? null : (quality as Exclude<Qq101AugmentQuality, '255'>),
-        pickRate: Number(pickRate),
-        grade: graded ? grade : null
-      }))
+      return rows(entries, '|').map(
+        ([rank, champion, augmentId, , pickRate, grade]): {
+          rank: number
+          championId: number
+          augmentId: number
+          quality: Exclude<Qq101AugmentQuality, '255'> | null
+          pickRate: number | null
+          winRate?: number | null
+          sample?: number
+          lift?: number
+          reliable?: number
+          upper?: number
+          grade: string | null
+        } => ({
+          rank: Number(rank),
+          championId: Number(champion),
+          augmentId: Number(augmentId),
+          quality: quality === '255' ? null : (quality as Exclude<Qq101AugmentQuality, '255'>),
+          pickRate: Number(pickRate),
+          grade: graded ? grade : null
+        })
+      )
     })
   const items = (value: string) =>
     rows(value, '$').map(([itemIds, pickRate, winRate]) => ({
@@ -548,7 +794,20 @@ export function parseQq101MayhemDetails(response: Qq101EncodedResponse, champion
           }))
           .sort((a, b) => a.rank - b.rank)
       }))
-      .sort((a, b) => a.rank - b.rank)
+      .sort((a, b) => a.rank - b.rank),
+    summonerSpells: [] as {
+      rank: number
+      summonerSpellIds: number[]
+      pickRate: number
+      winRate: number
+    }[],
+    fateWeapons: [] as {
+      rank: number
+      itemIds: number[]
+      pickRate: number
+      winRate: number
+    }[],
+    shoeIds: [] as number[]
   }
 }
 

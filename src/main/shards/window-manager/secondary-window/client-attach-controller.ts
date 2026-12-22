@@ -180,6 +180,8 @@ export class SecondaryClientAttachController {
     this._savedNormalBounds = this._options.getTrackedBounds() ?? win.getContentBounds()
 
     win.setMinimumSize(OVERLAY_MIN_WIDTH, OVERLAY_MIN_HEIGHT)
+    win.setMovable(false)
+    win.setResizable(false)
     this.syncOpacity()
 
     void this._refreshClientPids(true)
@@ -213,6 +215,8 @@ export class SecondaryClientAttachController {
     }
 
     win.setMinimumSize(this._options.normalMinWidth, this._options.normalMinHeight)
+    win.setMovable(true)
+    win.setResizable(true)
     win.setAlwaysOnTop(this._options.getPinned(), 'screen-saver')
     win.setOpacity(this._options.getOpacity())
 

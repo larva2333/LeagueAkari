@@ -14,6 +14,9 @@ qq101:
     synergies: 最佳拍档榜
   board: 榜单
   showAllBestChampions: 查看全部适配英雄
+  region: 地区
+  regions:
+    cn: 国服
   tier: 段位
   patch: 版本
   position: 位置
@@ -100,16 +103,20 @@ qq101:
     durations: '对局时长统计'
     jungle: '打野路线'
     augments: '英雄专属强化'
+    recommendedAugments: '优选海克斯'
+    avoidAugments: '避雷海克斯'
     starting: '出门装'
     boots: '鞋子'
     core: '核心装'
-    items: '装备'
+    fateWeapons: '命运之武器'
+    items: '成装'
     builds: '完整出装方案'
     favorable: '优势对线'
     unfavorable: '劣势对线'
     champion: '英雄'
     augment: '强化'
     grade: '评级'
+    lift: '胜率收益'
     pickRate: '选取率'
     winRate: '胜率'
     banRate: '禁用率'

@@ -139,7 +139,7 @@ function qq101Champions(
   resources: OpggMobileResourceResolver,
   position: ChampionDataPosition
 ): MobileChampion[] {
-  const champions = new Map<number, MobileChampion>()
+  const champions = new Map<number, MobileChampion & { winRate: number | null }>()
 
   for (const item of qq101OverviewRows(overview)) {
     const itemPosition = mobilePosition(item.position)
@@ -152,13 +152,23 @@ function qq101Champions(
       rank: item.rank > 0 ? item.rank : null,
       tier: item.strengthTier ?? null,
       position: itemPosition,
-      searchKeywords: [...(value.searchKeywords ?? [])]
+      searchKeywords: [...(value.searchKeywords ?? [])],
+      winRate: item.winRate ?? null
     })
   }
 
-  return [...champions.values()].toSorted(
-    (first, second) => (first.rank ?? Infinity) - (second.rank ?? Infinity)
-  )
+  const isMayhem = overview?.mode === 'aram_mayhem'
+  return [...champions.values()]
+    .toSorted((first, second) => {
+      if (isMayhem) {
+        const winOrder = (second.winRate ?? -Infinity) - (first.winRate ?? -Infinity)
+        if (winOrder !== 0) return winOrder
+      }
+      return (first.rank ?? Infinity) - (second.rank ?? Infinity)
+    })
+    .map(({ winRate: _winRate, ...champion }, index) =>
+      isMayhem ? { ...champion, rank: index + 1 } : champion
+    )
 }
 
 function qq101ItemGroup(
@@ -170,11 +180,19 @@ function qq101ItemGroup(
 
   return {
     slot,
-    options: items.map((item, index) => ({
-      rank: item.rank ?? index + 1,
-      items: item.itemIds.map((id) => mobileResource(id, resources.item(id)))
-    }))
+    options: items
+      .map((item, index) => ({
+        rank: item.rank ?? index + 1,
+        items: item.itemIds.map((id) => mobileResource(id, resources.item(id)))
+      }))
+      .toSorted((first, second) => first.rank - second.rank)
   }
+}
+
+const HEX_TIER_RARITY: Record<number, MobileAugment['rarity']> = {
+  1: 'kSilver',
+  2: 'kGold',
+  3: 'kPrismatic'
 }
 
 function qq101Augments(
@@ -183,30 +201,35 @@ function qq101Augments(
   resources: OpggMobileResourceResolver
 ): MobileAugment[] {
   if (detailView?.mode === 'aram_mayhem' && detailView.recommendations.status === 'ready') {
-    const rows = detailView.recommendations.data.augments
-    const rarity = new Map(
-      rows.filter((row) => row.quality).map((row) => [row.augmentId, row.quality])
-    )
-    const overall = rows.filter((row) => !row.quality)
-    return (overall.length ? overall : rows).map((augment) => {
+    const rows = detailView.recommendations.data.augments.filter((row) => row.augmentId > 0)
+    return rows.map((augment, index) => {
       const value = resources.augment(augment.augmentId)
       return {
         ...mobileResource(augment.augmentId, value),
-        rank: augment.rank,
-        rarity: rarity.get(augment.augmentId) ?? value.rarity ?? null
+        rank: augment.rank || index + 1,
+        rarity: augment.quality ?? value.rarity ?? null
       }
     })
   }
 
   if (overview?.mode === 'aram_mayhem' && overview.board === 'augments') {
-    return overview.data.augments.map((augment) => {
-      const value = resources.augment(augment.augmentId)
-      return {
-        ...mobileResource(augment.augmentId, value),
-        rank: augment.pickRank,
-        rarity: augment.augmentTier === null ? null : (value.rarity ?? null)
-      }
-    })
+    return [...overview.data.augments]
+      .filter((augment) => augment.augmentId > 0)
+      .toSorted((first, second) => {
+        const winOrder = (second.winRate ?? -Infinity) - (first.winRate ?? -Infinity)
+        if (winOrder !== 0) return winOrder
+        return (first.winRank || first.pickRank) - (second.winRank || second.pickRank)
+      })
+      .map((augment, index) => {
+        const value = resources.augment(augment.augmentId)
+        return {
+          ...mobileResource(augment.augmentId, value),
+          rank: index + 1,
+          rarity:
+            value.rarity ??
+            (augment.augmentTier !== null ? (HEX_TIER_RARITY[augment.augmentTier] ?? null) : null)
+        }
+      })
   }
 
   return []
@@ -232,6 +255,7 @@ function qq101ChampionDetails(
   let runes: MobileChampionDetails['runes'] = []
   let summonerSpells: MobileChampionDetails['summonerSpells'] = []
   let abilities: MobileChampionDetails['abilities'] = []
+  let augmentHighlights: MobileChampionDetails['augmentHighlights']
 
   if (detailView.mode === 'ranked') {
     const runeData = detailView.sections.runes
@@ -276,23 +300,93 @@ function qq101ChampionDetails(
     }
   } else if (detailView.recommendations.status === 'ready') {
     const data = detailView.recommendations.data
+    const completedItems = data.items
+      .filter((row) =>
+        row.itemIds.every((id) => {
+          const display = resources.item(id) as
+            | { to?: unknown[]; totalPrice?: number }
+            | null
+          if (!display || !Array.isArray(display.to) || typeof display.totalPrice !== 'number') {
+            return true
+          }
+          return display.to.length === 0 && display.totalPrice >= 1500
+        })
+      )
+      .slice(0, 12)
+      .map((item, index) => ({ ...item, rank: index + 1 }))
+    const fateWeapon = qq101ItemGroup('fateWeapon', data.fateWeapons ?? [], resources)
     const starting = qq101ItemGroup('starting', data.starting, resources)
     const boots = qq101ItemGroup('boots', data.boots, resources)
     const core = qq101ItemGroup('core', data.core, resources)
-    const last = qq101ItemGroup('last', data.items, resources)
-    for (const group of [starting, boots, core, last]) {
+    const completed = qq101ItemGroup('completed', completedItems, resources)
+    for (const group of [fateWeapon, core, boots, completed, starting]) {
       if (group) itemGroups.push(group)
     }
 
-    abilities = data.skillOrders.flatMap((skill) =>
-      skill.plans.map((plan) => ({
-        rank: plan.rank,
-        priority: skill.abilityCodes.map(
-          (code) => ({ 1: 'Q', 2: 'W', 3: 'E', 4: 'R' })[code] ?? ''
-        ),
-        order: plan.abilityCodes.map((code) => ({ 1: 'Q', 2: 'W', 3: 'E', 4: 'R' })[code] ?? '')
+    if (data.summonerSpells?.length) {
+      summonerSpells = data.summonerSpells.map((spell, index) => ({
+        rank: spell.rank || index + 1,
+        spells: spell.summonerSpellIds.map((id) => mobileResource(id, resources.spell(id)))
       }))
+    }
+
+    const highlightCandidates = data.augments.filter(
+      (row) =>
+        row.augmentId > 0 &&
+        row.grade &&
+        row.grade !== 'Z' &&
+        (row.sample ?? 0) >= 1000 &&
+        typeof row.lift === 'number' &&
+        Number.isFinite(row.lift) &&
+        typeof row.reliable === 'number' &&
+        Number.isFinite(row.reliable) &&
+        typeof row.upper === 'number' &&
+        Number.isFinite(row.upper)
     )
+    const toHighlight = (
+      row: (typeof highlightCandidates)[number],
+      index: number
+    ): MobileAugment => {
+      const augmentValue = resources.augment(row.augmentId)
+      return {
+        ...mobileResource(row.augmentId, augmentValue),
+        rank: index + 1,
+        rarity: row.quality ?? augmentValue.rarity ?? null,
+        lift: row.lift ?? null,
+        reliable: row.reliable ?? null
+      }
+    }
+    const recommended = highlightCandidates
+      .filter((row) => (row.reliable ?? 0) > 0 && (row.lift ?? 0) > 0)
+      .toSorted(
+        (a, b) =>
+          (b.reliable ?? 0) - (a.reliable ?? 0) ||
+          (b.lift ?? 0) - (a.lift ?? 0) ||
+          (b.sample ?? 0) - (a.sample ?? 0)
+      )
+      .slice(0, 5)
+      .map(toHighlight)
+    const avoid = highlightCandidates
+      .filter((row) => (row.upper ?? 0) < 0 && (row.lift ?? 0) < 0)
+      .toSorted(
+        (a, b) =>
+          (a.upper ?? 0) - (b.upper ?? 0) ||
+          (a.lift ?? 0) - (b.lift ?? 0) ||
+          (b.sample ?? 0) - (a.sample ?? 0)
+      )
+      .slice(0, 5)
+      .map(toHighlight)
+    if (recommended.length || avoid.length) {
+      augmentHighlights = { recommended, avoid }
+    }
+
+    abilities = data.skillOrders.map((skill, index) => ({
+      rank: skill.rank || index + 1,
+      priority: skill.abilityCodes.map((code) => ({ 1: 'Q', 2: 'W', 3: 'E', 4: 'R' })[code] ?? ''),
+      order: (skill.plans[0]?.abilityCodes ?? []).map(
+        (code) => ({ 1: 'Q', 2: 'W', 3: 'E', 4: 'R' })[code] ?? ''
+      )
+    }))
   }
 
   return {
@@ -310,12 +404,13 @@ function qq101ChampionDetails(
     summonerSpells,
     items: itemGroups,
     augments: qq101Augments(detailView, null, resources),
+    ...(augmentHighlights ? { augmentHighlights } : {}),
     abilities
   }
 }
 
 function qq101Modes() {
-  return ['ranked', 'classic', 'aram', 'aram_mayhem'] as const
+  return ['ranked', 'aram_mayhem'] as const
 }
 
 function qq101PositionOptions(t: (key: string) => string) {
@@ -429,9 +524,7 @@ export function useLanMobileBridge(
         filters: {
           ...common.filters,
           modes: modes.map((mode) => ({ label: t(`opgg.filters.modes.${mode}`), value: mode })),
-          positions: ['ranked', 'classic'].includes(mode)
-            ? qq101PositionOptions((key) => t(key))
-            : [],
+          positions: mode === 'ranked' ? qq101PositionOptions((key) => t(key)) : [],
           tiers:
             mode === 'ranked'
               ? qq101Tiers.value.map((tier) => ({

@@ -27,7 +27,10 @@ const {
   hidePrivacy = false,
   loadingDetails = false,
   replayState = null,
-  canDryRunOngoingGame = false
+  canDryRunOngoingGame = false,
+  premadeInfo = null,
+  premadeLoading = false,
+  canInferPremade = false
 } = defineProps<MatchCardProps>()
 
 const emits = defineEmits<MatchCardEmits>()
@@ -46,6 +49,9 @@ provideMatchCard({
   loadingDetails: () => loadingDetails,
   replayState: () => replayState,
   canDryRunOngoingGame: () => canDryRunOngoingGame,
+  premadeInfo: () => premadeInfo,
+  premadeLoading: () => premadeLoading,
+  canInferPremade: () => canInferPremade,
 
   navigateToSummonerByPuuid: (puuid: string, setCurrent?: boolean) => {
     emits('navigateToSummonerByPuuid', puuid, setCurrent)
@@ -61,6 +67,9 @@ provideMatchCard({
   },
   dryRunOngoingGame: (draft) => {
     emits('dryRunOngoingGame', draft)
+  },
+  inferPremade: (gameSummary) => {
+    emits('inferPremade', gameSummary)
   }
 })
 

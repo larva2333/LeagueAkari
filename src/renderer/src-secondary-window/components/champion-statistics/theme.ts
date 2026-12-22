@@ -9,24 +9,53 @@ interface TierColors {
 
 const TIER_PALETTES: Record<AppColorTheme, Record<number | 'unknown', TierColors>> = {
   light: {
-    0: { color: '#bd4e12', badgeTextColor: '#ffffff' },
-    1: { color: '#2563b8', badgeTextColor: '#ffffff' },
-    2: { color: '#087f73', badgeTextColor: '#ffffff' },
-    3: { color: '#996408', badgeTextColor: '#ffffff' },
-    4: { color: '#64748b', badgeTextColor: '#ffffff' },
-    5: { color: '#856448', badgeTextColor: '#ffffff' },
-    6: { color: '#75416f', badgeTextColor: '#ffffff' },
-    unknown: { color: '#64748b', badgeTextColor: '#ffffff' }
+    // Saturation and brightness step down strictly from T0 (gold) to T5/T6 (muted gray).
+    0: { color: '#d97706', badgeTextColor: '#ffffff' },
+    1: { color: '#dc2626', badgeTextColor: '#ffffff' },
+    2: { color: '#0284c7', badgeTextColor: '#ffffff' },
+    3: { color: '#476e85', badgeTextColor: '#ffffff' },
+    4: { color: '#6b7280', badgeTextColor: '#ffffff' },
+    5: { color: '#9ca3af', badgeTextColor: '#ffffff' },
+    6: { color: '#b0b7c3', badgeTextColor: '#ffffff' },
+    unknown: { color: '#94a3b8', badgeTextColor: '#ffffff' }
   },
   dark: {
-    0: { color: '#eb9147', badgeTextColor: '#374151' },
-    1: { color: '#47a6eb', badgeTextColor: '#374151' },
-    2: { color: '#42baaa', badgeTextColor: '#374151' },
-    3: { color: '#ebbe47', badgeTextColor: '#374151' },
-    4: { color: '#b0b6bd', badgeTextColor: '#374151' },
-    5: { color: '#b4a18a', badgeTextColor: '#374151' },
-    6: { color: '#735271', badgeTextColor: '#ffffff' },
-    unknown: { color: '#d4d4d4', badgeTextColor: '#374151' }
+    0: { color: '#ffcc33', badgeTextColor: '#241900' },
+    1: { color: '#ff7043', badgeTextColor: '#1f0a04' },
+    2: { color: '#38bdf8', badgeTextColor: '#082032' },
+    3: { color: '#6488a3', badgeTextColor: '#f1f5f9' },
+    4: { color: '#5a6470', badgeTextColor: '#d1d5db' },
+    5: { color: '#3f4650', badgeTextColor: '#9ca3af' },
+    6: { color: '#343a42', badgeTextColor: '#8c96a3' },
+    unknown: { color: '#4b5563', badgeTextColor: '#9ca3af' }
+  }
+}
+
+const TIER_CARD_STRENGTH: Record<number, { bgMix: number; borderMix: number; glowMix?: number }> = {
+  0: { bgMix: 34, borderMix: 95, glowMix: 45 },
+  1: { bgMix: 26, borderMix: 85, glowMix: 30 },
+  2: { bgMix: 18, borderMix: 65 },
+  3: { bgMix: 12, borderMix: 42 },
+  4: { bgMix: 6, borderMix: 24 },
+  5: { bgMix: 3, borderMix: 14 },
+  6: { bgMix: 2, borderMix: 10 }
+}
+
+export function getTierCardStyle(
+  tier: number | null | undefined,
+  color: string
+): Record<string, string> | undefined {
+  if (tier == null) {
+    return undefined
+  }
+
+  const strength = TIER_CARD_STRENGTH[tier] ?? TIER_CARD_STRENGTH[5]
+  return {
+    backgroundColor: `color-mix(in srgb, ${color} ${strength.bgMix}%, var(--la-card-surface-90))`,
+    borderColor: `color-mix(in srgb, ${color} ${strength.borderMix}%, transparent)`,
+    ...(strength.glowMix
+      ? { boxShadow: `0 0 8px color-mix(in srgb, ${color} ${strength.glowMix}%, transparent)` }
+      : {})
   }
 }
 

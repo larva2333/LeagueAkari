@@ -141,7 +141,7 @@ titlebar:
     noticeSeeMore: See More
     github: Project GitHub
     secondaryWindow: $t(settings.multiWindow.secondaryWindow.title)
-    voiceAssistant: Voice Assistant (LolVoice)
+    voiceAssistant: Voice Assistant Overlay
     backgroundTasks: Background Tasks
     toggleTheme:
       toLight: Switch to Light
@@ -179,6 +179,7 @@ navigation:
       noClientTitle: No Available Client
       noClient: No available client, please start the game
       settings: Settings
+      voiceAssistant: Voice Assistant
       notConnected: Not Connected
       inConnectionLoop: Connecting...
       unknown: Unknown
@@ -230,3 +231,18 @@ secondaryWindow:
   overlayDetails: Runes & Builds
   hideOverlayDetails: Hide Details
   showOverlayDetails: View Runes / Builds / Skills
+voiceAssistant:
+  overlay:
+    gameOnly: Game
+    sendAll: All Chat
+    sendAllShort: All
+    settings: Settings
+    collapse: Collapse
+    expand: Expand
+    hide: Hide Overlay
+    copy: Copy
+    idleHint: Hold {{key}} to talk
+    switchAllChat: Switch to All Chat
+    switchTeamChat: Switch to Team Chat
+    resetPosition: Reset Position
+    repair: Repair & Restart Voice Assistant

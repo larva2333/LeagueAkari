@@ -56,7 +56,10 @@ it('preserves each full Mayhem build and ignores unrelated recommendations', () 
     augments: [],
     augmentsByQuality: [],
     skillOrders: [],
-    partners: []
+    partners: [],
+    summonerSpells: [],
+    fateWeapons: [],
+    shoeIds: []
   }
   const view: Qq101DetailView = {
     mode: 'aram_mayhem',

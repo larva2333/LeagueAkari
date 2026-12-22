@@ -1,7 +1,7 @@
 <template>
   <div class="flex min-w-0 items-center gap-2 text-xs">
     <AugmentDisplay :augment-id="augmentId" :rarity="rarity" :size="24" class="shrink-0" />
-    <span class="truncate">{{ name }}</span>
+    <span class="truncate" :class="nameClass">{{ name }}</span>
   </div>
 </template>
 
@@ -13,7 +13,11 @@ import {
 } from '@renderer-shared/providers/akari-resource'
 import { computed } from 'vue'
 
-const { augmentId, rarity } = defineProps<{ augmentId: number; rarity?: AugmentRarity | null }>()
+const { augmentId, rarity, nameClass } = defineProps<{
+  augmentId: number
+  rarity?: AugmentRarity | null
+  nameClass?: string
+}>()
 
 const resources = useAkariResourceProvider()
 

@@ -1,0 +1,44 @@
+<template>
+  <NConfigProvider
+    :theme-overrides="themeOverrides"
+    :theme="naiveUiTheme"
+    :locale="naiveUiLocale.locale"
+    :date-locale="naiveUiLocale.dateLocale"
+    abstract
+    inline-theme-disabled
+  >
+    <NMessageProvider placement="bottom">
+      <App />
+    </NMessageProvider>
+  </NConfigProvider>
+</template>
+
+<script setup lang="ts">
+import { useColorThemeAttr } from '@renderer-shared/composables/useColorThemeAttr'
+import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
+import {
+  getNaiveUiLocale,
+  getNaiveUiTheme,
+  getNaiveUiThemeOverrides
+} from '@renderer-shared/theme/naive-ui'
+import { NConfigProvider, NMessageProvider } from 'naive-ui'
+import { computed } from 'vue'
+
+import App from './App.vue'
+
+const as = useAppCommonStore()
+
+const themeOverrides = computed(() => {
+  return getNaiveUiThemeOverrides(as.resolvedTheme.palette)
+})
+
+const naiveUiLocale = computed(() => {
+  return getNaiveUiLocale(as.settings.locale)
+})
+
+const naiveUiTheme = computed(() => {
+  return getNaiveUiTheme('dark')
+})
+
+useColorThemeAttr(() => as.resolvedTheme)
+</script>

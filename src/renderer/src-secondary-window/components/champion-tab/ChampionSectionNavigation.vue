@@ -91,6 +91,9 @@ const chapters: Record<
     durations: { icon: Clock, titleKey: 'qq101.details.durations' },
     jungle: { icon: Route, titleKey: 'qq101.details.jungle' },
     augments: { icon: Hexagon, titleKey: 'qq101.details.augments' },
+    'recommended-augments': { icon: Hexagon, titleKey: 'qq101.details.recommendedAugments' },
+    'avoid-augments': { icon: Hexagon, titleKey: 'qq101.details.avoidAugments' },
+    'fate-weapons': { icon: Award, titleKey: 'qq101.details.fateWeapons' },
     starting: { icon: Backpack, titleKey: 'qq101.details.starting' },
     boots: { icon: Shoe, titleKey: 'qq101.details.boots' },
     core: { icon: Box, titleKey: 'qq101.details.core' },
@@ -104,9 +107,9 @@ const { t } = useTranslation()
 const { sectionIds, visibleSections, scrollToSection } = useSettingsSectionScope()
 
 const sections = computed(() =>
-  sectionIds.value.map((id) => {
-    const { icon, titleKey } = chapters[source][id]
-    return { id, icon, title: t(titleKey) }
+  sectionIds.value.flatMap((id) => {
+    const entry = chapters[source][id]
+    return entry ? [{ id, icon: entry.icon, title: t(entry.titleKey) }] : []
   })
 )
 </script>

@@ -300,7 +300,9 @@ const columns = computed<DataTableColumns<RankingRow>>(() => {
       width: board === 'synergies' ? 50 : rankColumnPresentation.width,
       render: (row, index) =>
         row.kind === 'augment'
-          ? ((useWinRank.value ? row.winRank : row.rank) ?? '—')
+          ? mode === 'aram_mayhem'
+            ? (useWinRank.value || !sort.value?.order ? row.winRank : row.rank) ?? index + 1
+            : ((useWinRank.value ? row.winRank : row.rank) ?? '—')
           : row.kind === 'pair'
             ? (row.rank ?? '—')
             : index + 1

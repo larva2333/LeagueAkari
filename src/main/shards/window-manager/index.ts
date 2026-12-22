@@ -20,6 +20,7 @@ import { AkariMayhemWindow } from './mayhem-window/window'
 import { AkariOngoingGameWindow } from './ongoing-game-window/window'
 import { AkariSecondaryWindow } from './secondary-window/window'
 import { WindowManagerSettings, WindowManagerState } from './state'
+import { AkariVoiceAssistantWindow } from './voice-assistant-window/window'
 
 @Shard(WindowManagerMain.id)
 export class WindowManagerMain implements IAkariShardInitDispose {
@@ -38,6 +39,7 @@ export class WindowManagerMain implements IAkariShardInitDispose {
   public readonly ongoingGameWindow: AkariOngoingGameWindow
   public readonly cdTimerWindow: AkariCdTimerWindow
   public readonly mayhemWindow: AkariMayhemWindow
+  public readonly voiceAssistantWindow: AkariVoiceAssistantWindow
 
   constructor(
     private readonly _ipc: AkariIpcMain,
@@ -71,6 +73,7 @@ export class WindowManagerMain implements IAkariShardInitDispose {
     this.ongoingGameWindow = new AkariOngoingGameWindow(this._context)
     this.cdTimerWindow = new AkariCdTimerWindow(this._context)
     this.mayhemWindow = new AkariMayhemWindow(this._context)
+    this.voiceAssistantWindow = new AkariVoiceAssistantWindow(this._context)
     this._lifecycleController = new WindowManagerLifecycleController(this._context, {
       mainWindow: this.mainWindow,
       secondaryWindow: this.secondaryWindow,
@@ -103,10 +106,12 @@ export class WindowManagerMain implements IAkariShardInitDispose {
   async onInit() {
     await this._lifecycleController.init()
     await this.mayhemWindow.onInit()
+    await this.voiceAssistantWindow.onInit()
   }
 
   async onDispose() {
     await this.mayhemWindow.onDispose()
+    await this.voiceAssistantWindow.onDispose()
   }
 
   async onFinish() {

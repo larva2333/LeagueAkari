@@ -59,6 +59,7 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
         fullscreenable: false,
         frame: false,
         maximizable: false,
+        skipTaskbar: true,
         titleBarStyle: 'hidden',
         trafficLightPosition: { x: 8, y: 8 }
       }
@@ -209,6 +210,16 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
 
   override async onInit() {
     await super.onInit()
+
+    this._mobxUtils.reaction(
+      () => this.state.ready,
+      (ready) => {
+        if (ready && this._window && !this._window.isDestroyed()) {
+          this._window.setSkipTaskbar(true)
+        }
+      },
+      { fireImmediately: true }
+    )
 
     this._watchSecondaryWindow()
   }

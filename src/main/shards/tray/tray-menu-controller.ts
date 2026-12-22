@@ -1,11 +1,12 @@
 import { supportsAdministratorRelaunch } from '@main/administrator-relaunch'
 import icon from '@resources/LA_ICON.ico?asset'
 import macosTrayIcon from '@resources/iconTemplate.png?asset'
-import { Menu, MenuItem, Notification, Tray, app, nativeImage } from 'electron'
+import { Menu, MenuItem, Tray, app, nativeImage } from 'electron'
 import i18next from 'i18next'
 
 import { AppCommonMain } from '../app-common'
 import type { TrayMainContext } from './context'
+import { PendingUpdateToast } from './pending-update-toast'
 
 export class TrayMenuController {
   private _trayIcon: Tray | null = null
@@ -13,8 +14,7 @@ export class TrayMenuController {
   private _localUpdatePollTimer: NodeJS.Timeout | null = null
   private _notifiedPendingUpdate = false
   private _lastPendingUpdateState: boolean | null = null
-  private _pendingUpdateNotification: Notification | null = null
-  private _pendingUpdateBalloonActive = false
+  private readonly _pendingUpdateToast = new PendingUpdateToast()
 
   mainWindowDevTrayItem!: MenuItem
   secondaryWindowTrayItem!: MenuItem
@@ -24,6 +24,7 @@ export class TrayMenuController {
   restartTrayItem!: MenuItem
   restartAsAdminTrayItem: MenuItem | null = null
   restoreClientWindowTrayItem: MenuItem | null = null
+  voiceAssistantMenuItem: MenuItem | null = null
   quitTrayItem!: MenuItem
   adjustAllWindowPositionsTrayItem!: MenuItem
 
@@ -112,47 +113,43 @@ export class TrayMenuController {
           })
         : null
 
+    this.voiceAssistantMenuItem =
+      process.platform === 'win32'
+        ? new MenuItem({
+            label: i18next.t('tray.voiceAssistant.title'),
+            type: 'submenu',
+            submenu: Menu.buildFromTemplate([
+              {
+                label: i18next.t('tray.voiceAssistant.togglePanel'),
+                type: 'normal',
+                click: () => windowManager.voiceAssistantWindow.toggleVisibility()
+              },
+              {
+                label: i18next.t('tray.voiceAssistant.repair'),
+                type: 'normal',
+                click: () => this.context.voiceAssistant.repair()
+              },
+              {
+                label: i18next.t('tray.voiceAssistant.rebuildPanel'),
+                type: 'normal',
+                click: () => this.context.voiceAssistant.repair({ rebuildWindow: true })
+              },
+              {
+                label: i18next.t('tray.voiceAssistant.resetPosition'),
+                type: 'normal',
+                click: () => windowManager.voiceAssistantWindow.resetPosition()
+              }
+            ])
+          })
+        : null
+
     this.quitTrayItem = new MenuItem({
       label: i18next.t('tray.quit'),
       type: 'normal',
       click: () => windowManager.mainWindow.close(true)
     })
 
-    this._contextMenu = Menu.buildFromTemplate([
-      {
-        label: 'League Akari',
-        type: 'normal',
-        click: () => windowManager.mainWindow.showOrRestore()
-      },
-      {
-        type: 'separator'
-      },
-      {
-        label: 'Dev',
-        type: 'submenu',
-        submenu: Menu.buildFromTemplate([
-          this.mainWindowDevTrayItem,
-          this.secondaryWindowDevTrayItem,
-          this.ongoingGameWindowDevTrayItem,
-          this.cdTimerWindowDevTrayItem,
-          {
-            type: 'separator'
-          },
-          this.adjustAllWindowPositionsTrayItem
-        ])
-      },
-      {
-        type: 'separator'
-      },
-      this.secondaryWindowTrayItem,
-      ...(this.restoreClientWindowTrayItem ? [this.restoreClientWindowTrayItem] : []),
-      {
-        type: 'separator'
-      },
-      this.restartTrayItem,
-      ...(this.restartAsAdminTrayItem ? [this.restartAsAdminTrayItem] : []),
-      this.quitTrayItem
-    ])
+    this._contextMenu = this._buildContextMenu()
 
     // 全局标题栏
     if (process.platform !== 'darwin') {
@@ -161,13 +158,9 @@ export class TrayMenuController {
 
     this._trayIcon.addListener('click', () => windowManager.mainWindow.showOrRestore())
     this._trayIcon.addListener('balloon-click', () => {
-      if (this._pendingUpdateBalloonActive && this.context.appCommon.hasPendingLocalUpdate()) {
-        this._pendingUpdateBalloonActive = false
+      if (this.context.appCommon.hasPendingLocalUpdate()) {
         this.context.appCommon.restart()
       }
-    })
-    this._trayIcon.addListener('balloon-closed', () => {
-      this._pendingUpdateBalloonActive = false
     })
     this._trayIcon.addListener('right-click', () => {
       this._syncPendingUpdateMenuItem()
@@ -228,8 +221,7 @@ export class TrayMenuController {
     }
 
     this._lastPendingUpdateState = null
-    this._pendingUpdateNotification = null
-    this._pendingUpdateBalloonActive = false
+    this._pendingUpdateToast.hide()
     this._trayIcon?.destroy()
     this._trayIcon = null
   }
@@ -251,42 +243,47 @@ export class TrayMenuController {
     }
 
     if (this._contextMenu) {
-      this._contextMenu = Menu.buildFromTemplate([
-        {
-          label: 'League Akari',
-          type: 'normal',
-          click: () => this.context.windowManager.mainWindow.showOrRestore()
-        },
-        {
-          type: 'separator'
-        },
-        {
-          label: 'Dev',
-          type: 'submenu',
-          submenu: Menu.buildFromTemplate([
-            this.mainWindowDevTrayItem,
-            this.secondaryWindowDevTrayItem,
-            this.ongoingGameWindowDevTrayItem,
-            this.cdTimerWindowDevTrayItem,
-            {
-              type: 'separator'
-            },
-            this.adjustAllWindowPositionsTrayItem
-          ])
-        },
-        {
-          type: 'separator'
-        },
-        this.secondaryWindowTrayItem,
-        ...(this.restoreClientWindowTrayItem ? [this.restoreClientWindowTrayItem] : []),
-        {
-          type: 'separator'
-        },
-        this.restartTrayItem,
-        ...(this.restartAsAdminTrayItem ? [this.restartAsAdminTrayItem] : []),
-        this.quitTrayItem
-      ])
+      this._contextMenu = this._buildContextMenu()
     }
+  }
+
+  private _buildContextMenu() {
+    return Menu.buildFromTemplate([
+      {
+        label: 'League Akari',
+        type: 'normal',
+        click: () => this.context.windowManager.mainWindow.showOrRestore()
+      },
+      {
+        type: 'separator'
+      },
+      {
+        label: 'Dev',
+        type: 'submenu',
+        submenu: Menu.buildFromTemplate([
+          this.mainWindowDevTrayItem,
+          this.secondaryWindowDevTrayItem,
+          this.ongoingGameWindowDevTrayItem,
+          this.cdTimerWindowDevTrayItem,
+          {
+            type: 'separator'
+          },
+          this.adjustAllWindowPositionsTrayItem
+        ])
+      },
+      {
+        type: 'separator'
+      },
+      this.secondaryWindowTrayItem,
+      ...(this.voiceAssistantMenuItem ? [this.voiceAssistantMenuItem] : []),
+      ...(this.restoreClientWindowTrayItem ? [this.restoreClientWindowTrayItem] : []),
+      {
+        type: 'separator'
+      },
+      this.restartTrayItem,
+      ...(this.restartAsAdminTrayItem ? [this.restartAsAdminTrayItem] : []),
+      this.quitTrayItem
+    ])
   }
 
   private _startPendingUpdateWatch() {
@@ -303,8 +300,7 @@ export class TrayMenuController {
         this._showPendingUpdateNotification()
       } else if (!hasPending) {
         this._notifiedPendingUpdate = false
-        this._pendingUpdateNotification = null
-        this._pendingUpdateBalloonActive = false
+        this._pendingUpdateToast.hide()
       }
     }
 
@@ -313,37 +309,20 @@ export class TrayMenuController {
   }
 
   private _showPendingUpdateNotification() {
-    const title = i18next.t('tray.pendingUpdateTitle')
-    const body = i18next.t('tray.pendingUpdateBody')
-
-    if (process.platform === 'win32' && this._trayIcon) {
-      this._pendingUpdateBalloonActive = true
-      this._trayIcon.displayBalloon({
-        iconType: 'custom',
-        icon: nativeImage.createFromPath(icon),
-        title,
-        content: body
-      })
-      return
-    }
-
-    if (Notification.isSupported()) {
-      const notification = new Notification({
-        title,
-        body
-      })
-      this._pendingUpdateNotification = notification
-      notification.on('click', () => {
-        this._pendingUpdateNotification = null
-        this.context.appCommon.restart()
-      })
-      notification.on('close', () => {
-        if (this._pendingUpdateNotification === notification) {
-          this._pendingUpdateNotification = null
+    this._pendingUpdateToast.show({
+      title: i18next.t('tray.pendingUpdateTitle'),
+      body: i18next.t('tray.pendingUpdateBody'),
+      actionLabel: i18next.t('tray.pendingUpdateAction'),
+      dismissLabel: i18next.t('tray.pendingUpdateDismiss'),
+      logger: this.context.logger,
+      onApply: () => {
+        if (this.context.appCommon.hasPendingLocalUpdate()) {
+          this.context.appCommon.restart()
+        } else {
+          this.context.logger.warn('Pending update toast clicked, but no pending update was found')
         }
-      })
-      notification.show()
-    }
+      }
+    })
   }
 
   private _createTrayIcon() {

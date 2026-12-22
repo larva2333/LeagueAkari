@@ -1,7 +1,7 @@
 <template>
   <RecommendationSequence :items="itemIds" ordered>
     <template #default="{ item: id }">
-      <ItemDisplay v-if="resources.items.display(id)" :item-id="id" :size="24" :max-width="300" />
+      <ItemDisplay v-if="resources.items.display(id)" :item-id="id" :size="22" :max-width="300" />
       <span v-else class="text-xs">#{{ id }}</span>
     </template>
   </RecommendationSequence>

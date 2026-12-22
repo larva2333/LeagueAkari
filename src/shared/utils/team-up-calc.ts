@@ -50,32 +50,46 @@ export class TeamUpGraph {
     const results: ResultType[] = []
 
     for (let players of playersGroups) {
-      let count = Infinity
-      let ids: Set<string>
+      let commonIds: Set<string> | null = null
+      let missingEdge = false
 
       for (let i = 0; i < players.length; i++) {
         for (let j = i + 1; j < players.length; j++) {
           const adjacencyMap = this._adjacencyList.get(players[i])
           if (!adjacencyMap) {
-            count = 0
+            missingEdge = true
             break
           }
 
           const edge = adjacencyMap.get(players[j])
           if (!edge) {
-            count = 0
+            missingEdge = true
             break
           }
 
-          if (edge.weight < count) {
-            ids = edge.ids
-            count = edge.weight
+          if (commonIds === null) {
+            commonIds = new Set(edge.ids)
+          } else {
+            for (const id of commonIds) {
+              if (!edge.ids.has(id)) {
+                commonIds.delete(id)
+              }
+            }
+          }
+
+          if (commonIds.size === 0) {
+            missingEdge = true
+            break
           }
         }
-        if (count === 0) break
+        if (missingEdge) break
       }
 
-      results.push({ players, times: count, ids: ids! })
+      if (missingEdge || !commonIds || commonIds.size === 0) {
+        results.push({ players, times: 0, ids: new Set<string>() })
+      } else {
+        results.push({ players, times: commonIds.size, ids: commonIds })
+      }
     }
 
     return results
@@ -263,4 +277,51 @@ export function mergeOverlappingSets(keys: ElementKey[][]): ElementKey[][] {
   })
 
   return Array.from(unionMap.values()).map((set) => Array.from(set))
+}
+
+export interface TeamMatchRecord {
+  id: string
+  teamId: number
+  players: string[]
+}
+
+/**
+ * 基于历史同队对局推断预组队。按 `gameId:teamId` 去重，避免同一局的蓝红两队互相覆盖。
+ */
+export function inferPremadeTeamsFromMatches(
+  matches: TeamMatchRecord[],
+  currentPlayers: string[],
+  threshold = 5
+): string[][] {
+  if (matches.length === 0 || currentPlayers.length < 2) {
+    return []
+  }
+
+  const deduplicatedMap = new Map<string, { players: string[]; id: string }>()
+  for (const match of matches) {
+    if (match.players.length < 2) {
+      continue
+    }
+
+    const dedupeKey = `${match.id}:${match.teamId}`
+    if (!deduplicatedMap.has(dedupeKey)) {
+      deduplicatedMap.set(dedupeKey, {
+        id: dedupeKey,
+        players: match.players
+      })
+    }
+  }
+
+  if (deduplicatedMap.size === 0) {
+    return []
+  }
+
+  const calculated = calculateTogetherTimes(
+    Array.from(deduplicatedMap.values()),
+    currentPlayers,
+    threshold
+  )
+
+  const simplified = removeSubsets(calculated, (t) => t.players)
+  return mergeOverlappingSets(simplified.map((t) => t.players)) as string[][]
 }

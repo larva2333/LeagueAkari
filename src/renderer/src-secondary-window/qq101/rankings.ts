@@ -44,6 +44,13 @@ export function orderRankings(rows: RankingRow[], mode: string) {
       return tierOrder
     }
 
+    if (mode === 'aram_mayhem') {
+      const winOrder = (b.winRate ?? -Infinity) - (a.winRate ?? -Infinity)
+      if (winOrder !== 0) {
+        return winOrder
+      }
+    }
+
     return (a.rank ?? Infinity) - (b.rank ?? Infinity)
   })
 }
@@ -60,6 +67,12 @@ export function tierAt(index: number, total: number) {
   }
 
   return 4
+}
+
+const HEX_TIER_RARITY: Record<number, string> = {
+  1: 'kSilver',
+  2: 'kGold',
+  3: 'kPrismatic'
 }
 
 export function projectRankings(
@@ -98,7 +111,9 @@ export function projectRankings(
       winChange: row.winRankImprovement,
       winRate: row.winRate,
       pickRate: row.pickRate,
-      rarity: resources.augments.rarities.get(row.augmentId)
+      rarity:
+        resources.augments.rarities.get(row.augmentId) ??
+        (row.augmentTier !== null ? HEX_TIER_RARITY[row.augmentTier] : undefined)
     }))
   }
 
@@ -159,7 +174,9 @@ export function projectRankings(
         pickRate: row.pickRate,
         tier:
           overview.mode === 'aram_mayhem'
-            ? `T${tiers.length ? Math.min(...tiers) : tierAt(index, champions.length)}`
+            ? ('officialTier' in row && row.officialTier
+                ? row.officialTier
+                : `T${tiers.length ? Math.min(...tiers) : tierAt(index, champions.length)}`)
             : null
       }
     ]

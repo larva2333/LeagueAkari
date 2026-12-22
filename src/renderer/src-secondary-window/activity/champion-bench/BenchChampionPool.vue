@@ -7,19 +7,6 @@
       role="group"
       :aria-label="t(personal ? 'activity.championBench.subset' : 'activity.championBench.bench')"
     >
-      <BenchTooltip v-if="personal" :text="t('activity.championBench.subset')">
-        <span
-          :class="
-            scroll
-              ? 'text-la-link flex shrink-0 items-center self-center pr-0.5'
-              : 'bench-hand-mark'
-          "
-          aria-hidden="true"
-        >
-          <NIcon :size="14"><AlbumsOutline /></NIcon>
-        </span>
-      </BenchTooltip>
-
       <BenchChampionButton
         v-for="champion in champions"
         :key="champion.championId"
@@ -33,7 +20,7 @@
       <span
         v-for="slot in emptySlots"
         :key="`empty-${slot}`"
-        class="border-la-line/10 bg-la-tint/3 box-border h-19 w-12 shrink-0 rounded border border-solid"
+        class="border-la-line/10 bg-la-tint/3 box-border h-13 w-12 shrink-0 rounded border border-solid"
         aria-hidden="true"
       />
     </div>
@@ -41,13 +28,10 @@
 </template>
 
 <script setup lang="ts">
-import { AlbumsOutline } from '@vicons/ionicons5'
 import { useTranslation } from 'i18next-vue'
-import { NIcon } from 'naive-ui'
 import { computed } from 'vue'
 
 import BenchChampionButton from './BenchChampionButton.vue'
-import BenchTooltip from './BenchTooltip.vue'
 import type { BenchChampionOption } from './types'
 
 const { champions, personal, fillRow, scroll, selectedPreviewId } = defineProps<{
@@ -103,17 +87,6 @@ const disableLeavingPool = (element: Element) => {
   overflow-x: auto;
   overflow-y: hidden;
   padding-bottom: 2px;
-}
-
-.bench-hand-mark {
-  position: absolute;
-  left: -0.75rem;
-  top: 1.5rem;
-  translate: -50% -50%;
-  display: flex;
-  padding-block: 2px;
-  color: var(--la-color-link);
-  background: var(--la-card-muted-surface);
 }
 
 .pool-enter-active,

@@ -13,6 +13,7 @@ import {
 } from './context'
 import { StorageDatabaseLifecycle } from './database-lifecycle'
 import { EncounteredGame } from './entities/EncounteredGame'
+import { GamePremadeRecord } from './entities/GamePremadeRecord'
 import { Metadata } from './entities/Metadata'
 import { SavedPlayer } from './entities/SavedPlayers'
 import { Setting } from './entities/Settings'
@@ -50,7 +51,7 @@ export class StorageMain implements IAkariShardInitDispose {
       type: 'better-sqlite3',
       database: join(app.getPath('userData'), StorageMain.LEAGUE_AKARI_DB_FILENAME),
       synchronize: false,
-      entities: [Metadata, SavedPlayer, Setting, EncounteredGame]
+      entities: [Metadata, SavedPlayer, Setting, EncounteredGame, GamePremadeRecord]
     })
 
     this._context = {

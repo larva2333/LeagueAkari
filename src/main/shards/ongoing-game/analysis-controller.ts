@@ -1,11 +1,7 @@
 import { AggregatedAnalysis, analyzeGames } from '@shared/data-adapter/analysis/player'
 import { AggregatedTeamAnalysis, analyzePlayers } from '@shared/data-adapter/analysis/team'
 import { toIdentities } from '@shared/data-adapter/match-history/identities'
-import {
-  calculateTogetherTimes,
-  mergeOverlappingSets,
-  removeSubsets
-} from '@shared/utils/team-up-calc'
+import { inferPremadeTeamsFromMatches } from '@shared/utils/team-up-calc'
 import { compareShallow, compareStructural } from 'mobx'
 
 import type { OngoingGameMainContext } from './context'
@@ -128,29 +124,21 @@ export class OngoingGameAnalysisController {
             {} as Record<number, string[]>
           )
 
-          return Object.values(groupedByTeamId)
-            .filter((c) => c.length > 1)
-            .map((g) => ({
-              players: g,
-              id: d.gameId.toString()
+          return Object.entries(groupedByTeamId)
+            .filter(([, players]) => players.length > 1)
+            .map(([teamId, players]) => ({
+              players,
+              id: d.gameId.toString(),
+              teamId: Number(teamId)
             }))
         })
       })
       .flat(2)
 
-    const deduplicatedMap = new Map<string, { players: string[]; id: string }>(
-      matchesByTeams.map((m) => [m.id, m])
-    )
-
-    const calculated = calculateTogetherTimes(
-      Array.from(deduplicatedMap.values()),
+    return inferPremadeTeamsFromMatches(
+      matchesByTeams,
       Object.values(state.teams).flat(),
       settings.premadeTeamInferMatchCountThreshold
     )
-
-    const simplified = removeSubsets(calculated, (t) => t.players)
-    const mergedOverlappingSets = mergeOverlappingSets(simplified.map((t) => t.players))
-
-    return mergedOverlappingSets as string[][]
   }
 }

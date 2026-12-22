@@ -1,5 +1,5 @@
 <template>
-  <SettingsRow :label-description="description" :gap="16">
+  <SettingsRow :label-description="description" :label-width="labelWidth" :gap="gap">
     <template #label>
       <span class="inline-flex items-center gap-1">
         <span :id="labelId">{{ label }}</span>
@@ -35,10 +35,12 @@ import { useTranslation } from 'i18next-vue'
 import { NButton, NIcon, NTooltip } from 'naive-ui'
 import { useId } from 'vue'
 
-defineProps<{
+const { gap = 16 } = defineProps<{
   label: string
   description: string
   targetId?: MainWindowTargetId
+  labelWidth?: number
+  gap?: number
 }>()
 
 const { t } = useTranslation()

@@ -1,10 +1,34 @@
 <template>
-  <NScrollbar class="h-full">
-    <div class="flex flex-col gap-6">
-      <SettingsSection
-        setting-id="multi-window.secondary"
-        :title="t('settings.multiWindow.secondaryWindow.title')"
+  <div class="flex h-full min-h-0 flex-col gap-2">
+    <div class="border-la-line/10 shrink-0 border-b px-1">
+      <NTabs
+        :value="activeTab"
+        type="line"
+        size="small"
+        :animated="false"
+        :theme-overrides="{ tabGapSmallLine: '16px', panePaddingSmall: '0px' }"
+        @update:value="handleSelectTab"
       >
+        <NTab name="secondary">{{ t('settings.multiWindow.tabs.secondary') }}</NTab>
+        <NTab v-if="as.isWindows" name="mayhem">
+          {{ t('settings.multiWindow.tabs.mayhem') }}
+        </NTab>
+        <NTab name="lan-mobile">{{ t('settings.multiWindow.tabs.lanMobile') }}</NTab>
+        <NTab name="ongoing-game">{{ t('settings.multiWindow.tabs.ongoingGame') }}</NTab>
+        <NTab name="cd-timer">{{ t('settings.multiWindow.tabs.cdTimer') }}</NTab>
+        <NTab v-if="as.isWindows" name="voice-assistant">
+          {{ t('settings.multiWindow.tabs.voiceAssistant') }}
+        </NTab>
+      </NTabs>
+    </div>
+
+    <NScrollbar ref="scrollbarEl" class="min-h-0 flex-1" @scroll="handleScroll">
+      <div ref="contentEl" class="flex flex-col gap-6 pb-6">
+        <SettingsSection
+          data-mw-section="secondary"
+          setting-id="multi-window.secondary"
+          :title="t('settings.multiWindow.secondaryWindow.title')"
+        >
         <SettingsRow
           setting-id="multi-window.secondary.enabled"
           :label="t('settings.multiWindow.secondaryWindow.enabled.label')"
@@ -123,7 +147,11 @@
           >
         </SettingsRow>
       </SettingsSection>
-      <SettingsSection v-if="as.isWindows" :title="t('opgg.filters.modes.aram_mayhem')">
+      <SettingsSection
+        v-if="as.isWindows"
+        data-mw-section="mayhem"
+        :title="t('opgg.filters.modes.aram_mayhem')"
+      >
         <SettingsRow
           :label="t('activity.championBench.overlay')"
           :label-description="t('activity.championBench.overlayDescription')"
@@ -164,10 +192,15 @@
           </NRadioGroup>
         </SettingsRow>
       </SettingsSection>
-      <SettingsSection setting-id="multi-window.lan-mobile" :title="t('lanMobile.title')">
+      <SettingsSection
+        data-mw-section="lan-mobile"
+        setting-id="multi-window.lan-mobile"
+        :title="t('lanMobile.title')"
+      >
         <LanMobileSettings />
       </SettingsSection>
       <SettingsSection
+        data-mw-section="ongoing-game"
         setting-id="multi-window.ongoing-game"
         :title="
           as.isElevated
@@ -202,6 +235,7 @@
         </SettingsRow>
       </SettingsSection>
       <SettingsSection
+        data-mw-section="cd-timer"
         setting-id="multi-window.cd-timer"
         :title="
           as.isElevated
@@ -315,8 +349,13 @@
           </div>
         </template>
       </SettingsSection>
-    </div>
-  </NScrollbar>
+      <VoiceAssistantSettings
+        v-if="as.isWindows"
+        data-mw-section="voice-assistant"
+      />
+      </div>
+    </NScrollbar>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -348,14 +387,109 @@ import {
   NRadioGroup,
   NScrollbar,
   NSlider,
-  NSwitch
+  NSwitch,
+  NTab,
+  NTabs
 } from 'naive-ui'
+import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 
 import ShortcutSelector from '@main-window/components/ShortcutSelector.vue'
+import VoiceAssistantSettings from './VoiceAssistantSettings.vue'
+
+export type MultiWindowSettingsTab =
+  | 'secondary'
+  | 'mayhem'
+  | 'lan-mobile'
+  | 'ongoing-game'
+  | 'cd-timer'
+  | 'voice-assistant'
 
 const { t } = useTranslation()
 
+const activeTab = defineModel<MultiWindowSettingsTab>('tabName', { default: 'secondary' })
+const contentEl = useTemplateRef<HTMLElement>('contentEl')
+
+let lockScrollSpy = false
+let lockTimer: ReturnType<typeof setTimeout> | null = null
+
 const as = useAppCommonStore()
+
+const sectionOrder = computed<MultiWindowSettingsTab[]>(() => {
+  const list: MultiWindowSettingsTab[] = ['secondary']
+  if (as.isWindows) list.push('mayhem')
+  list.push('lan-mobile', 'ongoing-game', 'cd-timer')
+  if (as.isWindows) list.push('voice-assistant')
+  return list
+})
+
+const handleSelectTab = (value: string | number) => {
+  const tab = value as MultiWindowSettingsTab
+  activeTab.value = tab
+
+  const target = contentEl.value?.querySelector<HTMLElement>(`[data-mw-section="${tab}"]`)
+  if (!target) {
+    return
+  }
+
+  lockScrollSpy = true
+  if (lockTimer) {
+    clearTimeout(lockTimer)
+  }
+
+  target.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
+
+  lockTimer = setTimeout(() => {
+    lockScrollSpy = false
+    lockTimer = null
+  }, 600)
+}
+
+const handleScroll = (event: Event) => {
+  if (lockScrollSpy || !contentEl.value) {
+    return
+  }
+
+  const container = event.target as HTMLElement
+  if (!container) {
+    return
+  }
+
+  const containerRect = container.getBoundingClientRect()
+  const atBottom = container.scrollTop + container.clientHeight >= container.scrollHeight - 16
+  if (atBottom) {
+    const last = sectionOrder.value[sectionOrder.value.length - 1]
+    if (last) {
+      activeTab.value = last
+    }
+    return
+  }
+
+  let current: MultiWindowSettingsTab = sectionOrder.value[0] ?? 'secondary'
+  for (const key of sectionOrder.value) {
+    const section = contentEl.value.querySelector<HTMLElement>(`[data-mw-section="${key}"]`)
+    if (!section) {
+      continue
+    }
+
+    const offsetTop = section.getBoundingClientRect().top - containerRect.top
+    if (offsetTop <= 80) {
+      current = key
+    } else {
+      break
+    }
+  }
+
+  if (activeTab.value !== current) {
+    activeTab.value = current
+  }
+}
+
+onBeforeUnmount(() => {
+  if (lockTimer) {
+    clearTimeout(lockTimer)
+    lockTimer = null
+  }
+})
 const secondaryWindowStore = useSecondaryWindowStore()
 const ogws = useOngoingGameWindowStore()
 const ctws = useCdTimerWindowStore()

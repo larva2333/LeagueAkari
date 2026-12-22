@@ -4,7 +4,7 @@
   <!-- Minimized floating icon when attached to client outside ChampSelect (or manually minimized) -->
   <div
     v-if="isOverlayMinimized"
-    class="bg-la-card border-la-line/25 flex h-full w-full items-center justify-center overflow-hidden rounded-lg border border-solid"
+    class="bg-la-card box-border flex h-full w-full items-center justify-center overflow-hidden"
   >
     <NTooltip placement="left">
       <template #trigger>

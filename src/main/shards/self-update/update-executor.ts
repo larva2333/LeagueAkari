@@ -6,6 +6,7 @@ import { formatError } from '@shared/utils/errors'
 import { AxiosResponse } from 'axios'
 import { Notification, app } from 'electron'
 import cp from 'node:child_process'
+import { createHash } from 'node:crypto'
 import ofs from 'node:original-fs'
 import path from 'node:path'
 import { Readable, pipeline } from 'node:stream'
@@ -33,6 +34,31 @@ interface UpdateJob {
 }
 
 const UPDATE_CANCELED_ERROR_NAME = 'Canceled'
+const CONNECT_TIMEOUT_WITH_FALLBACK_MS = 12_000
+const CONNECT_TIMEOUT_FINAL_MS = 30_000
+const STALL_TIMEOUT_MS = 12_000
+const SLOW_CHECK_DELAY_MS = 15_000
+const MIN_AVERAGE_SPEED_BYTES_PER_SEC = 100 * 1024
+
+export const GITHUB_DOWNLOAD_PROXY_PREFIXES = [
+  'https://gh-proxy.com/',
+  'https://gh-proxy.org/',
+  'https://hk.gh-proxy.com/',
+  'https://edgeone.gh-proxy.com/',
+  'https://cdn.gh-proxy.com/',
+  'https://wget.la/'
+] as const
+
+export function buildUpdateDownloadCandidates(downloadUrl: string): string[] {
+  if (!/^https:\/\/github\.com\//i.test(downloadUrl)) {
+    return [downloadUrl]
+  }
+
+  return [
+    downloadUrl,
+    ...GITHUB_DOWNLOAD_PROXY_PREFIXES.map((prefix) => `${prefix}${downloadUrl}`)
+  ]
+}
 
 function createUpdateCanceledError() {
   const error = new Error('Download canceled')
@@ -42,6 +68,11 @@ function createUpdateCanceledError() {
 
 function isUpdateCanceledError(error: unknown) {
   return error instanceof Error && error.name === UPDATE_CANCELED_ERROR_NAME
+}
+
+function isHtmlResponse(headers: Record<string, unknown> | undefined) {
+  const contentType = headers?.['content-type']
+  return typeof contentType === 'string' && contentType.toLowerCase().includes('text/html')
 }
 
 export class SelfUpdateExecutor {
@@ -80,7 +111,12 @@ export class SelfUpdateExecutor {
     const job = this._createJob()
 
     try {
-      const downloadPath = await this._downloadUpdate(artifact.downloadUrl, artifact.fileName, job)
+      const downloadPath = await this._downloadUpdate(
+        artifact.downloadUrl,
+        artifact.fileName,
+        artifact.sha256,
+        job
+      )
       await this._spawnUpdaterOnQuit(downloadPath, release.version, job)
 
       return { result: 'ok' }
@@ -192,7 +228,12 @@ export class SelfUpdateExecutor {
     })
   }
 
-  private async _downloadUpdate(downloadUrl: string, filename: string, job: UpdateJob) {
+  private async _downloadUpdate(
+    downloadUrl: string,
+    filename: string,
+    expectedSha256: string | null | undefined,
+    job: UpdateJob
+  ) {
     if (!shouldDownloadUpdateArchive()) {
       this._context.logger.info('Skip update archive download on unsupported platform', {
         platform: process.platform
@@ -201,7 +242,60 @@ export class SelfUpdateExecutor {
       throw new Error(PLATFORM_UNSUPPORTED_REASON)
     }
 
-    const { state, logger, ipc, httpClient, namespace } = this._context
+    const { state, logger, ipc, namespace } = this._context
+    const candidates = buildUpdateDownloadCandidates(downloadUrl)
+    let lastError: unknown = null
+    let lastKnownTotalLength = 0
+
+    for (let index = 0; index < candidates.length; index++) {
+      const candidateUrl = candidates[index]
+      const hasFallback = index < candidates.length - 1
+
+      try {
+        return await this._downloadUpdateFromUrl(
+          candidateUrl,
+          filename,
+          expectedSha256,
+          job,
+          hasFallback,
+          (totalLength) => {
+            if (totalLength > 0) {
+              lastKnownTotalLength = totalLength
+            }
+          }
+        )
+      } catch (error) {
+        if (this._isJobCanceled(job) || isUpdateCanceledError(error)) {
+          state.setUpdateProgressInfo(null)
+          ipc.sendEvent(namespace, 'cancel-download-update')
+          throw createUpdateCanceledError()
+        }
+
+        lastError = error
+        if (hasFallback) {
+          logger.warn(
+            `Update download failed or too slow from ${candidateUrl}, trying fallback source (${index + 2}/${candidates.length})`,
+            error
+          )
+        }
+      }
+    }
+
+    this._setDownloadFailed(lastKnownTotalLength)
+    logger.warn('Failed to download update from all candidate sources', lastError)
+    ipc.sendEvent(namespace, 'error-download-update', formatError(lastError))
+    throw lastError instanceof Error ? lastError : new Error(formatError(lastError))
+  }
+
+  private async _downloadUpdateFromUrl(
+    downloadUrl: string,
+    filename: string,
+    expectedSha256: string | null | undefined,
+    job: UpdateJob,
+    hasFallback: boolean,
+    onTotalLength: (length: number) => void
+  ) {
+    const { state, logger, httpClient } = this._context
 
     state.setUpdateProgressInfo({
       phase: 'downloading',
@@ -211,27 +305,51 @@ export class SelfUpdateExecutor {
       fileSize: 0
     })
 
+    const attemptAbortController = new AbortController()
+    const abortAttempt = () => attemptAbortController.abort()
+    job.abortController.signal.addEventListener('abort', abortAttempt, { once: true })
+
+    let connectTimeoutId: NodeJS.Timeout | null = setTimeout(
+      () => {
+        attemptAbortController.abort()
+      },
+      hasFallback ? CONNECT_TIMEOUT_WITH_FALLBACK_MS : CONNECT_TIMEOUT_FINAL_MS
+    )
+
     let resp: AxiosResponse<Readable>
     try {
       resp = await httpClient.get<Readable>(downloadUrl, {
         responseType: 'stream',
-        signal: job.abortController.signal
+        signal: attemptAbortController.signal
       })
+
+      if (isHtmlResponse(resp.headers as Record<string, unknown>)) {
+        resp.data.destroy(new Error('Unexpected HTML response from download mirror'))
+        throw new Error('Unexpected HTML response from download mirror')
+      }
+
       logger.info(`Connected, downloading update from: ${downloadUrl}, filename: ${filename}`)
     } catch (error) {
+      if (connectTimeoutId) {
+        clearTimeout(connectTimeoutId)
+        connectTimeoutId = null
+      }
+      job.abortController.signal.removeEventListener('abort', abortAttempt)
+
       if (this._isJobCanceled(job)) {
-        state.setUpdateProgressInfo(null)
-        ipc.sendEvent(namespace, 'cancel-download-update')
         throw createUpdateCanceledError()
       }
 
-      this._setDownloadFailed(0)
-      logger.warn(`Failed to download update`, error)
-      ipc.sendEvent(namespace, 'error-download-update', formatError(error))
       throw error
+    } finally {
+      if (connectTimeoutId) {
+        clearTimeout(connectTimeoutId)
+        connectTimeoutId = null
+      }
     }
 
     const totalLength = Number(resp.headers['content-length']) || -1
+    onTotalLength(totalLength)
 
     state.setUpdateProgressInfo({
       phase: 'downloading',
@@ -248,10 +366,20 @@ export class SelfUpdateExecutor {
     await ofs.promises.mkdir(downloadDir, { recursive: true })
 
     const now = Date.now()
+    const hash = expectedSha256 ? createHash('sha256') : null
 
     let totalDownloaded = 0
-    let downloadStartTime = now
+    const downloadStartTime = now
     let lastUpdateProgressTime = now
+    let lastDataTime = now
+    let fallbackCheckTimer: NodeJS.Timeout | null = null
+
+    const clearWatchTimers = () => {
+      if (fallbackCheckTimer) {
+        clearInterval(fallbackCheckTimer)
+        fallbackCheckTimer = null
+      }
+    }
 
     const asyncTask = new Promise<string>((resolve, reject) => {
       const writer = ofs.createWriteStream(downloadPath)
@@ -259,10 +387,36 @@ export class SelfUpdateExecutor {
       this._updateCancelFn = () => {
         job.canceled = true
         job.abortController.abort()
+        attemptAbortController.abort()
+        clearWatchTimers()
         const error = createUpdateCanceledError()
         resp.data.destroy(error)
         writer.close()
         logger.info(`Cancelled downloading update ${downloadPath}`)
+      }
+
+      if (hasFallback) {
+        fallbackCheckTimer = setInterval(() => {
+          if (this._isJobCanceled(job)) {
+            return
+          }
+
+          const current = Date.now()
+          const stalledMs = current - lastDataTime
+          const elapsedMs = current - downloadStartTime
+          const averageSpeed = (totalDownloaded / Math.max(1, elapsedMs)) * 1e3
+
+          if (stalledMs >= STALL_TIMEOUT_MS) {
+            resp.data.destroy(new Error(`Download stalled for ${Math.round(stalledMs / 1000)}s`))
+            return
+          }
+
+          if (elapsedMs >= SLOW_CHECK_DELAY_MS && averageSpeed < MIN_AVERAGE_SPEED_BYTES_PER_SEC) {
+            resp.data.destroy(
+              new Error(`Download too slow (${Math.round(averageSpeed / 1024)} KB/s)`)
+            )
+          }
+        }, 2000)
       }
 
       const updateProgress = (nowTime: number, completed = false) => {
@@ -289,12 +443,14 @@ export class SelfUpdateExecutor {
       }
 
       resp.data.on('data', (chunk) => {
-        totalDownloaded += chunk.length
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+        totalDownloaded += buffer.length
+        lastDataTime = Date.now()
+        hash?.update(buffer)
 
-        const now = Date.now()
-        if (now - lastUpdateProgressTime >= UPDATE_PROGRESS_UPDATE_INTERVAL) {
-          lastUpdateProgressTime = now
-          updateProgress(now)
+        if (lastDataTime - lastUpdateProgressTime >= UPDATE_PROGRESS_UPDATE_INTERVAL) {
+          lastUpdateProgressTime = lastDataTime
+          updateProgress(lastDataTime)
         }
       })
 
@@ -303,30 +459,40 @@ export class SelfUpdateExecutor {
       })
 
       pipeline(resp.data, writer, (error) => {
+        clearWatchTimers()
+        job.abortController.signal.removeEventListener('abort', abortAttempt)
+        this._updateCancelFn = null
+
+        const removeArchiveAndReject = (finalError: Error) => {
+          ofs.promises
+            .rm(downloadPath, { force: true })
+            .catch((rmError) =>
+              logger.warn(`Failed to remove update archive ${downloadPath}`, rmError)
+            )
+            .finally(() => reject(finalError))
+        }
+
         if (error || this._isJobCanceled(job)) {
           const finalError = this._isJobCanceled(job)
             ? createUpdateCanceledError()
             : error || createUpdateCanceledError()
 
-          if (isUpdateCanceledError(finalError)) {
-            state.setUpdateProgressInfo(null)
-            ipc.sendEvent(namespace, 'cancel-download-update')
-          } else {
-            this._setDownloadFailed(totalLength)
-            ipc.sendEvent(namespace, 'error-download-update', formatError(finalError))
-            logger.warn(`Failed to download or write update file ${formatError(finalError)}`)
-          }
-
-          ofs.promises
-            .rm(downloadPath, { force: true })
-            .catch((error) => logger.warn(`Failed to remove update archive ${downloadPath}`, error))
-            .finally(() => reject(finalError))
-        } else {
-          logger.info(`Downloaded and wrote to: ${downloadPath}`)
-          resolve(downloadPath)
+          removeArchiveAndReject(finalError)
+          return
         }
 
-        this._updateCancelFn = null
+        if (hash && expectedSha256) {
+          const actualSha256 = hash.digest('hex').toLowerCase()
+          if (actualSha256 !== expectedSha256.toLowerCase()) {
+            removeArchiveAndReject(
+              new Error(`SHA-256 mismatch: expected ${expectedSha256}, got ${actualSha256}`)
+            )
+            return
+          }
+        }
+
+        logger.info(`Downloaded and wrote to: ${downloadPath}`)
+        resolve(downloadPath)
       })
     })
 

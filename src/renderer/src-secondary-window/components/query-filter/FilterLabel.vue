@@ -2,7 +2,7 @@
   <span class="flex items-center gap-1 text-xs leading-[inherit] whitespace-nowrap">
     <PositionIcon v-if="position" :position="position" class="shrink-0 text-sm" />
     <img v-else-if="rankIcon" :src="rankIcon" class="size-4 shrink-0 object-contain" alt="" />
-    <span v-else-if="flag" aria-hidden="true" class="shrink-0 text-base leading-none">{{
+    <span v-else-if="flag" aria-hidden="true" class="inline-flex h-4 shrink-0 items-center text-xs leading-none">{{
       flag
     }}</span>
     <NIcon v-else-if="icon" class="shrink-0" :size="14">

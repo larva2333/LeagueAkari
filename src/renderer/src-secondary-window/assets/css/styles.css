@@ -16,6 +16,10 @@
   height: var(--la-scrollbar-height);
 }
 
+.n-scrollbar > .n-scrollbar-rail.n-scrollbar-rail--vertical {
+  right: 1px !important;
+}
+
 #app,
 html,
 body,
@@ -28,6 +32,7 @@ body,
 }
 
 body {
+  margin: 0;
   overflow: hidden;
 }
 

@@ -17,11 +17,15 @@
         :hide-privacy="hidePrivacy"
         :replay-state="replayState"
         :can-dry-run-ongoing-game="canDryRunOngoingGame"
+        :premade-info="premadeInfo"
+        :premade-loading="premadeLoading"
+        :can-infer-premade="canInferPremade"
         @navigate-to-summoner-by-puuid="handleNavigateToSummonerByPuuid"
         @load-details="(gameId) => emit('loadDetails', gameId)"
         @download-replay="(gameId) => emit('downloadReplay', gameId)"
         @watch-replay="(gameId) => emit('watchReplay', gameId)"
         @dry-run-ongoing-game="(draft) => emit('dryRunOngoingGame', draft)"
+        @infer-premade="(gameSummary) => emit('inferPremade', gameSummary)"
       />
     </Transition>
   </div>
@@ -55,6 +59,9 @@ const {
   loadingDetails = false,
   replayState = null,
   canDryRunOngoingGame = false,
+  premadeInfo = null,
+  premadeLoading = false,
+  canInferPremade = false,
   hidden = false,
   optimizationMode = 'once'
 } = defineProps<MatchHistoryCardProps>()

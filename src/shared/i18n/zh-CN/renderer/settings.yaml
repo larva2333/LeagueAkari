@@ -279,6 +279,13 @@ settings:
           label: 场均击杀伤害效率
   multiWindow:
     title: 窗口管理
+    tabs:
+      secondary: 副窗口
+      mayhem: 海克斯乱斗
+      lanMobile: 手机端
+      ongoingGame: 对局叠加
+      cdTimer: CD 计时
+      voiceAssistant: 语音助手
     secondaryWindow:
       title: 副窗口
       enabled:
@@ -349,14 +356,74 @@ settings:
   misc:
     title: 其他
     voiceAssistant:
-      title: 英雄语音助手（LolVoice）
-      launch:
-        label: 打开语音助手界面
-        description: 一键启动/唤醒您的原版 LolVoice.exe（完整保留界面、长按右 Alt、微信输入法、试听与全部替换规则）
-        button: 打开语音助手
-      executablePath:
-        label: 语音助手程序路径
-        description: 默认指向 C:\Users\lixia\cursor\lol-voice\LolVoice.exe
+      title: 英雄语音助手（内置）
+      enabled:
+        label: 启用内置语音助手
+        description: 完全内置在 League Akari 中，无需安装或启动任何外部程序。按住说话键调用微信输入法语音识别，按替换规则改字后自动发送至游戏聊天或粘贴回桌面窗口。
+      panel:
+        label: 悬浮面板
+        description: 可拖动并吸附到屏幕边缘成迷你条；支持右 Shift 快捷切换所有人聊天、F11 快捷显隐面板。
+        toggle: 显示 / 隐藏浮窗
+        reset: 重置位置
+        resetDone: 已重置浮窗位置
+        repair: 修复并重启
+        repairDone: 已触发语音助手修复与重启
+        rebuild: 重建浮窗
+        rebuildDone: 已重建语音悬浮条窗口
+      status:
+        label: 运行状态
+        description: 监听对局键盘与发送聊天需要管理员权限；使用前请将系统输入法切至微信输入法并将语音快捷键设为与下方按键一致。
+        running: 后台监听中
+        stopped: 未运行
+        admin: 管理员权限
+        standard: 普通权限
+      gameWindowOnly:
+        label: 仅游戏窗口生效
+        description: 开启后仅在英雄联盟对局或工具浮窗处于前台时响应按住说话。
+      sendAllChat:
+        label: 默认发送到所有人聊天
+        description: 开启后发送消息自动加上 /all 前缀（也可在对局外按右 Shift 或在浮窗内切换）。
+      pushToTalkKey:
+        label: 按住说话快捷键
+        description: 需与微信输入法设置的语音快捷键一致，默认右 Alt（ralt）。
+      toggleAllChatKey:
+        label: 切换所有人聊天快捷键
+        description: 默认右 Shift（rshift），在非输入框编辑状态下按一下即可快速切换所有人 / 队伍聊天。
+      panelHotkey:
+        label: 浮窗显示 / 隐藏热键
+        description: 默认 F11，可随时呼出或隐藏语音助手浮窗。
+      chatKey:
+        label: 聊天按键 / 所有人聊天按键
+        description: 默认 Enter / Shift+Enter，需与游戏内快捷键一致。
+      voiceCommitWaitMs:
+        label: 等待输入法出字超时（毫秒）
+        description: 松开说话键后等待微信输入法写入识别结果的时长，出字较慢可适当调大（400–5000）。
+      gameWindowKeywords:
+        label: 游戏窗口关键词
+        description: 以逗号分隔，用于识别英雄联盟对局窗口标题。
+      replacements:
+        title: 文本替换规则
+        description: 按最长源串优先匹配替换（例如先匹配「回城啊」再匹配「回城」）。无内置口令，完全按你的规则替换。
+        add: + 添加
+        save: 保存规则
+        remove: 删除
+        empty: 暂无替换规则，点击「+ 添加」或导入 JSON。
+        sourcePlaceholder: 识别原文
+        targetPlaceholder: 替换为
+        jsonLabel: '批量 JSON 导入：支持 {"投降":"/ff"}、[{"a":"A","b":"B"}] 或 [["A","B"]]'
+        importJson: 导入 JSON
+        exportJson: 导出 JSON
+        jsonEmpty: 请先粘贴 JSON 内容
+        jsonInvalid: JSON 格式无效
+        jsonImported: 已导入 {{count}} 条规则（记得点击保存规则）
+        jsonExportEmpty: 当前没有可导出的规则
+        jsonExported: 已导出 {{count}} 条规则并复制到剪贴板
+        saved: 已保存 {{count}} 条替换规则
+      preview:
+        title: 规则预览（试测替换与聊天清洗）
+        placeholder: 输入一段模拟识别文本，按回车预览效果
+        button: 预览
+        result: '替换后：{{replaced}} ｜ 最终发送：{{final}}'
     clientTopmostFocus:
       title: 客户端置顶自动聚焦
       enabled:

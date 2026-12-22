@@ -1,56 +1,78 @@
 <template>
   <div class="flex h-full min-h-0 flex-col overflow-hidden">
     <!-- Quick champion bench strip with stats & quick-switch -->
-    <div v-if="session?.benchEnabled" class="border-la-line/10 bg-la-card/55 shrink-0 border-b">
+    <div
+      v-if="session?.benchEnabled"
+      class="border-la-line/10 bg-la-card/55 flex shrink-0 items-end gap-1.5 border-b pr-2"
+    >
       <ChampionBenchPanel
         overlay
+        class="min-w-0 flex-1"
         :mayhem-stats="stats"
         :selected-preview-id="previewChampionId"
         @preview="handlePreview"
       />
+      <NButton
+        v-if="previewChampionId"
+        class="mb-1.5 shrink-0"
+        size="tiny"
+        :type="detailsExpanded ? 'primary' : 'default'"
+        secondary
+        @click="toggleDetails"
+      >
+        <template #icon>
+          <NIcon :size="14">
+            <ChevronUp v-if="detailsExpanded" />
+            <ChevronDown v-else />
+          </NIcon>
+        </template>
+        {{
+          t(
+            detailsExpanded
+              ? 'secondaryWindow.hideOverlayDetails'
+              : 'secondaryWindow.showOverlayDetails'
+          )
+        }}
+      </NButton>
     </div>
 
-    <!-- Active / previewed champion bar (hidden until a champion is selected or previewed) -->
+    <!-- Active / previewed champion bar (shown only when collapsed; expanded view already shows the champion header) -->
     <div
-      v-if="previewChampionId"
+      v-if="previewChampionId && !detailsExpanded"
       class="border-la-line/10 bg-la-card/70 flex shrink-0 items-center justify-between gap-2 border-b px-2.5 py-1.5"
     >
       <div class="flex min-w-0 items-center gap-2">
         <ChampionIcon
           :champion-id="previewChampionId"
-          class="border-la-line/25 size-7 shrink-0 rounded-sm border border-solid"
+          class="border-la-line/25 size-6 shrink-0 rounded-sm border border-solid"
         />
-        <div class="flex min-w-0 flex-col leading-tight">
-          <span class="truncate text-xs font-semibold">
-            {{ previewChampionName || t('activity.championBench.current') }}
-          </span>
-          <span class="text-la-fg/55 truncate text-[10px]">
-            {{ t('secondaryWindow.overlayDetails') }}
-            <template v-if="activeBuildSource">
-              · {{ t(`opgg.filters.sources.${activeBuildSource}`) }}
-            </template>
-          </span>
-        </div>
+        <span class="truncate text-xs font-semibold">
+          {{ previewChampionName || t('activity.championBench.current') }}
+        </span>
+        <TierBadge v-if="previewChampionTier != null" :tier="previewChampionTier" />
+        <span
+          v-if="previewChampionStat?.winRate != null"
+          class="shrink-0 text-xs font-bold tabular-nums"
+          :style="{ color: getWinRateColor(previewChampionStat.winRate) }"
+        >
+          {{ (previewChampionStat.winRate * 100).toFixed(1) }}%
+        </span>
+        <span
+          v-if="previewChampionStat?.rank"
+          class="text-la-fg/65 shrink-0 text-[11px] font-medium tabular-nums"
+        >
+          #{{ previewChampionStat.rank }}
+        </span>
       </div>
 
-      <div class="flex shrink-0 items-center gap-1.5">
-        <NButton
-          size="tiny"
-          :type="detailsExpanded ? 'primary' : 'default'"
-          secondary
-          @click="toggleDetails"
-        >
+      <div v-if="!session?.benchEnabled" class="flex shrink-0 items-center gap-1.5">
+        <NButton size="tiny" type="default" secondary @click="toggleDetails">
           <template #icon>
             <NIcon :size="14">
-              <ChevronUp v-if="detailsExpanded" />
-              <ChevronDown v-else />
+              <ChevronDown />
             </NIcon>
           </template>
-          {{
-            detailsExpanded
-              ? t('secondaryWindow.hideOverlayDetails')
-              : t('secondaryWindow.showOverlayDetails')
-          }}
+          {{ t('secondaryWindow.showOverlayDetails') }}
         </NButton>
       </div>
     </div>
@@ -58,10 +80,26 @@
     <!-- Expanded build recommendations (runes, spells, items, skill order) -->
     <div
       v-if="detailsExpanded && previewChampionId"
-      class="bg-la-card/30 flex h-0 min-h-0 flex-1 flex-col overflow-hidden"
+      class="bg-la-card/30 relative flex h-0 min-h-0 flex-1 flex-col overflow-hidden"
     >
+      <NButton
+        v-if="!session?.benchEnabled"
+        class="overlay-collapse-btn"
+        size="tiny"
+        type="primary"
+        secondary
+        @click="toggleDetails"
+      >
+        <template #icon>
+          <NIcon :size="14">
+            <ChevronUp />
+          </NIcon>
+        </template>
+        {{ t('secondaryWindow.hideOverlayDetails') }}
+      </NButton>
+
       <div
-        v-if="mayhemEnabled && previewChampionId > 0"
+        v-if="mayhemEnabled && previewChampionId > 0 && activeBuildSource !== 'qq101'"
         class="border-la-line/10 shrink-0 border-b px-2.5 py-1.5"
       >
         <MayhemRecommendations
@@ -76,12 +114,14 @@
           v-if="activeBuildSource === 'qq101' && activeQq101PageId"
           :key="`qq101-${activeQq101PageId}`"
           :page-id="activeQq101PageId"
+          compact
           class="h-0 min-h-0 flex-1"
         />
         <OpggChampionTab
           v-else-if="activeBuildSource === 'opgg' && activeOpggPageId !== null"
           :key="`opgg-${activeOpggPageId}`"
           :page-id="activeOpggPageId"
+          compact
           class="h-0 min-h-0 flex-1"
         />
         <div v-else class="text-la-fg/55 flex flex-1 items-center justify-center p-4 text-xs">
@@ -98,7 +138,10 @@ import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resou
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import ChampionBenchPanel from '@secondary-window/activity/champion-bench/ChampionBenchPanel.vue'
 import MayhemRecommendations from '@secondary-window/activity/champion-bench/mayhem/MayhemRecommendations.vue'
+import { parseGradeTier } from '@secondary-window/activity/champion-bench/grade-tier'
 import { useQq101MayhemStats } from '@secondary-window/activity/champion-bench/mayhem/useQq101MayhemStats'
+import TierBadge from '@secondary-window/components/champion-statistics/TierBadge.vue'
+import { useWinRateTheme } from '@secondary-window/components/champion-statistics/theme'
 import { useChampionData } from '@secondary-window/context'
 import OpggChampionTab from '@secondary-window/opgg/champion-tab/OpggChampionTab.vue'
 import Qq101Page from '@secondary-window/qq101/Qq101Page.vue'
@@ -123,6 +166,7 @@ const lcs = useLeagueClientStore()
 const championData = useChampionData()
 const championDataStore = useChampionDataStore()
 const { stats, enabled: mayhemEnabled, selectedBand } = useQq101MayhemStats()
+const { getWinRateColor } = useWinRateTheme()
 
 const session = computed(() => lcs.champSelect.session)
 const currentChampionId = computed(() => lcs.champSelect.currentChampion || null)
@@ -133,6 +177,15 @@ const detailsExpanded = ref(Boolean(currentChampionId.value))
 const previewChampionName = computed(() =>
   previewChampionId.value ? resources.champions.name(previewChampionId.value) : ''
 )
+
+const previewChampionStat = computed(() => {
+  const id = previewChampionId.value
+  return id ? stats.value[id] ?? null : null
+})
+
+const previewChampionTier = computed(() => {
+  return parseGradeTier(previewChampionStat.value?.grade)
+})
 
 const activeBuildSource = computed<ChampionDataSourceId | null>(() => {
   if (props.activeSource && championDataStore.sourceStates[props.activeSource].canRequest) {
@@ -228,16 +281,17 @@ watch(
 )
 
 const preferredHeight = computed(() => {
-  // Titlebar (36) + bench strip (~130 with 48px avatars & larger win rate)
+  // Titlebar (36) + bench strip (~94 with 48px avatars & tier-only badge, no switch button)
   let height = 36
   if (session.value?.benchEnabled) {
-    height += 130
+    height += 94
   }
 
   if (previewChampionId.value) {
-    height += 44
     if (detailsExpanded.value) {
-      height += mayhemEnabled.value ? 390 : 350
+      height += mayhemEnabled.value && activeBuildSource.value !== 'qq101' ? 390 : 350
+    } else {
+      height += 44
     }
   }
 
@@ -252,3 +306,12 @@ watch(
   { immediate: true }
 )
 </script>
+
+<style scoped>
+.overlay-collapse-btn {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 10;
+}
+</style>

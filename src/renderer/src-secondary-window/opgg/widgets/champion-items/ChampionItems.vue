@@ -6,6 +6,7 @@
     :title="t(`opgg.champion.${group.title}`)"
     :items="group.items"
     :columns="group.columns"
+    :full-width="group.fullWidth"
     :visible-count="group.visibleCount"
   />
   <ChampionItemProgression />
@@ -48,7 +49,7 @@ const groups = computed(() => {
       key: 'boots',
       title: 'boots',
       items: recommendations.boots,
-      columns: 2 as const,
+      columns: 1 as const,
       visibleCount: 4
     },
     ...(details.kind === 'arena'
@@ -57,7 +58,7 @@ const groups = computed(() => {
             key: 'prism',
             title: 'prismItemText',
             items: details.prismItems,
-            columns: 2 as const,
+            columns: 1 as const,
             visibleCount: 4
           }
         ]
@@ -76,7 +77,8 @@ const groups = computed(() => {
             key: 'items',
             title: 'itemText',
             items: recommendations.lastItems,
-            columns: 2 as const,
+            columns: 4 as const,
+            fullWidth: true,
             visibleCount: 8
           }
         ])

@@ -62,6 +62,36 @@
           </template>
           {{ t('matchCard.dryRun.tooltip') }}
         </NTooltip>
+
+        <NTooltip v-if="canInferPremade">
+          <template #trigger>
+            <NButton
+              :theme-overrides="{
+                heightMedium: '32px',
+                paddingMedium: '0 10px'
+              }"
+              secondary
+              :loading="premadeLoading"
+              @click="inferPremade"
+            >
+              <template #icon>
+                <NIcon><PeopleTeam20Regular /></NIcon>
+              </template>
+              <span class="text-xs">
+                {{
+                  premadeInfo?.source === 'inferred'
+                    ? t('matchCard.premade.reinferLabel')
+                    : t('matchCard.premade.inferLabel')
+                }}
+              </span>
+            </NButton>
+          </template>
+          {{
+            premadeInfo?.source === 'inferred'
+              ? t('matchCard.premade.reinferTooltip')
+              : t('matchCard.premade.inferTooltip')
+          }}
+        </NTooltip>
       </div>
     </div>
 
@@ -78,7 +108,12 @@
 </template>
 
 <script lang="ts" setup>
-import { Games24Filled, Replay20Filled, Replay20Regular } from '@vicons/fluent'
+import {
+  Games24Filled,
+  PeopleTeam20Regular,
+  Replay20Filled,
+  Replay20Regular
+} from '@vicons/fluent'
 import { useTranslation } from 'i18next-vue'
 import { NButton, NIcon } from 'naive-ui'
 import { NTooltip } from 'naive-ui'
@@ -101,9 +136,13 @@ const {
   puuid,
   replayState,
   canDryRunOngoingGame,
+  premadeInfo,
+  premadeLoading,
+  canInferPremade,
   loadReplay,
   watchReplay,
-  dryRunOngoingGame
+  dryRunOngoingGame,
+  inferPremade
 } = useMatchCard()
 const { t } = useTranslation()
 

@@ -1,3 +1,4 @@
+import type { AkariResourceProviderValue } from '@renderer-shared/providers/akari-resource'
 import type {
   Qq101DetailView,
   Qq101RiftSectionKey,
@@ -87,27 +88,100 @@ function itemTable(
   }
 }
 
-export function detailPanels(view: Qq101DetailView, quality = 'all'): DetailPanel[] {
+export function detailPanels(
+  view: Qq101DetailView,
+  quality = 'all',
+  resources?: AkariResourceProviderValue
+): DetailPanel[] {
   if (view.mode === 'aram_mayhem') {
     const state = view.recommendations
     const data = state.status === 'ready' ? state.data : undefined
+    const isCompletedItem = (id: number) => {
+      const display = resources?.items.display(id)
+      return display ? display.to.length === 0 && display.totalPrice >= 1500 : true
+    }
+    const completedItems = data?.items
+      .filter((row) => row.itemIds.every(isCompletedItem))
+      .slice(0, 12)
 
     return [
       {
         key: 'recommendations',
         state,
         tables: [
-          table(
-            'augments',
-            ['augment', 'grade', 'pickRate'],
-            (quality === 'all'
-              ? data?.augments
-              : data?.augmentsByQuality.filter((row) => row.quality === quality)
-            )?.map((r) => [entities('augment', [r.augmentId]), text(r.grade), percent(r.pickRate)])
-          ),
-          ...(['starting', 'boots', 'core', 'items', 'builds'] as const).map((key) =>
-            itemTable(key, data?.[key])
-          ),
+          ...(() => {
+            const candidates = (data?.augments ?? []).filter(
+              (row) =>
+                row.augmentId > 0 &&
+                row.grade &&
+                row.grade !== 'Z' &&
+                (row.sample ?? 0) >= 1000 &&
+                typeof row.lift === 'number' &&
+                typeof row.reliable === 'number' &&
+                typeof row.upper === 'number'
+            )
+            const recommended = candidates
+              .filter((row) => row.reliable! > 0 && row.lift! > 0)
+              .sort((a, b) => b.reliable! - a.reliable! || b.lift! - a.lift! || b.sample! - a.sample!)
+              .slice(0, 5)
+            const avoid = candidates
+              .filter((row) => row.upper! < 0 && row.lift! < 0)
+              .sort((a, b) => a.upper! - b.upper! || a.lift! - b.lift! || b.sample! - a.sample!)
+              .slice(0, 5)
+            if (recommended.length || avoid.length) {
+              const toRows = (rows: typeof recommended) =>
+                rows.map((r) => [
+                  entities('augment', [r.augmentId]),
+                  text(`${r.lift! > 0 ? '+' : ''}${r.lift!.toFixed(2)}%`),
+                  percent(r.winRate ?? null)
+                ])
+              return [
+                ...(recommended.length
+                  ? [
+                      table(
+                        'recommendedAugments',
+                        ['augment', 'lift', 'winRate'],
+                        toRows(recommended)
+                      )
+                    ]
+                  : []),
+                ...(avoid.length
+                  ? [table('avoidAugments', ['augment', 'lift', 'winRate'], toRows(avoid))]
+                  : [])
+              ]
+            }
+            const augmentRows =
+              quality === 'all'
+                ? data?.augments
+                : data?.augmentsByQuality.filter((row) => row.quality === quality)
+            const hasWinRate = Boolean(augmentRows?.some((row) => row.winRate != null))
+            return [
+              table(
+                'augments',
+                ['augment', 'grade', hasWinRate ? 'winRate' : 'pickRate'],
+                augmentRows?.map((r) => [
+                  entities('augment', [r.augmentId]),
+                  text(r.grade),
+                  percent(hasWinRate ? (r.winRate ?? null) : r.pickRate)
+                ])
+              )
+            ]
+          })(),
+          ...(data?.fateWeapons?.length ? [itemTable('fateWeapons', data.fateWeapons)] : []),
+          ...(data?.core.length ? [itemTable('core', data.core)] : []),
+          ...(data?.boots.length ? [itemTable('boots', data.boots)] : []),
+          ...(completedItems?.length ? [itemTable('items', completedItems)] : []),
+          ...(data?.starting.length ? [itemTable('starting', data.starting)] : []),
+          ...(data?.builds.length ? [itemTable('builds', data.builds)] : []),
+          ...(data?.summonerSpells?.length
+            ? [
+                table(
+                  'summonerSpells',
+                  ['spells', 'pickRate', 'winRate'],
+                  data.summonerSpells.map((r) => [entities('spell', r.summonerSpellIds), ...rates(r)])
+                )
+              ]
+            : []),
           table(
             'skillOrder',
             ['priority', 'levelOrder', 'pickRate', 'winRate'],
@@ -121,11 +195,15 @@ export function detailPanels(view: Qq101DetailView, quality = 'all'): DetailPane
                 : [[ability(r.abilityCodes), ability([]), ...rates(r)]]
             )
           ),
-          table(
-            'synergies',
-            ['champion', 'pickRate', 'winRate'],
-            data?.partners.map((r) => [entities('champion', [r.championId]), ...rates(r)])
-          )
+          ...(data?.partners.length
+            ? [
+                table(
+                  'synergies',
+                  ['champion', 'pickRate', 'winRate'],
+                  data.partners.map((r) => [entities('champion', [r.championId]), ...rates(r)])
+                )
+              ]
+            : [])
         ]
       }
     ]

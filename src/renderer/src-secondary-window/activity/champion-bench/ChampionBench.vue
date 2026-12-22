@@ -7,7 +7,7 @@
             class="bench-current-card"
             :class="{
               'bench-current-card-overlay': overlay,
-              'border-la-link!':
+              'bench-current-active':
                 currentChampionId &&
                 (selectedPreviewId === currentChampionId || selectedPreviewId == null)
             }"
@@ -25,7 +25,12 @@
                 <ChampionIcon
                   :champion-id="currentChampionId ?? -1"
                   class="box-border size-full rounded-sm border border-solid"
-                  :class="currentChampionId ? 'border-la-link' : 'border-la-line/20'"
+                  :class="[
+                    currentChampionId ? 'border-la-link' : 'border-la-line/20',
+                    currentChampionId && currentTierNumber != null && currentTierNumber >= 4
+                      ? 'opacity-80 saturate-65'
+                      : ''
+                  ]"
                   :style="
                     currentChampionId && currentTierNumber != null
                       ? { borderColor: currentTierColors.color }
@@ -51,38 +56,19 @@
               </button>
             </BenchTooltip>
 
-            <div class="flex h-4 items-center justify-center tabular-nums">
+            <div
+              class="flex h-4.5 cursor-pointer items-center justify-center tabular-nums"
+              @click="currentChampionId && emit('preview', currentChampionId)"
+            >
               <span
                 v-if="currentChampionGrade"
-                class="rounded-xs px-1 py-px text-[10px] leading-none font-bold"
+                class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none font-extrabold"
                 :style="currentTierBadgeStyle"
               >
                 {{ currentChampionGrade }}
               </span>
               <span v-else class="text-la-fg/45 text-[10px]">--</span>
             </div>
-
-            <div
-              class="flex h-4 items-center justify-center font-bold tabular-nums"
-              :class="overlay ? 'text-xs' : 'text-[11px]'"
-              :style="{
-                color:
-                  currentChampionWinRate != null
-                    ? getWinRateColor(currentChampionWinRate)
-                    : undefined
-              }"
-            >
-              {{ currentWinRateText }}
-            </div>
-
-            <button
-              type="button"
-              class="bench-current-tag"
-              :disabled="!currentChampionId"
-              @click="currentChampionId && emit('preview', currentChampionId)"
-            >
-              {{ t('activity.championBench.currentBadge') }}
-            </button>
           </div>
         </NSpin>
 
@@ -125,8 +111,8 @@ import SettingsSection from '@renderer-shared/components/settings-navigation/Set
 import ChampionIcon from '@renderer-shared/components/widgets/ChampionIcon.vue'
 import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
 import {
-  useTierTheme,
-  useWinRateTheme
+  getTierCardStyle,
+  useTierTheme
 } from '@secondary-window/components/champion-statistics/theme'
 import type { OpggChampionDataMode } from '@shared/types/opgg'
 import { useTranslation } from 'i18next-vue'
@@ -168,20 +154,17 @@ const emit = defineEmits<{
 
 const { t } = useTranslation()
 const resources = useAkariResourceProvider()
-const { getWinRateColor } = useWinRateTheme()
 const { getTierColors } = useTierTheme()
 
 const currentTierNumber = computed(() => parseGradeTier(currentChampionGrade))
 const currentTierColors = computed(() => getTierColors(currentTierNumber.value))
 
 const currentTierCardStyle = computed(() => {
-  if (!currentChampionId || currentTierNumber.value == null) {
+  if (!currentChampionId) {
     return undefined
   }
 
-  return {
-    backgroundColor: `color-mix(in srgb, ${currentTierColors.value.color} 15%, var(--la-card-surface-90))`
-  }
+  return getTierCardStyle(currentTierNumber.value, currentTierColors.value.color)
 })
 
 const currentTierBadgeStyle = computed(() => {
@@ -263,8 +246,9 @@ const currentChampionTooltip = computed(() => {
   @apply w-15 gap-0.5 py-1;
 }
 
-.bench-current-tag {
-  @apply border-la-link/30 bg-la-link/12 text-la-link m-0 flex h-4 w-full cursor-pointer appearance-none items-center justify-center rounded-xs border border-solid p-0 text-[9px] leading-none font-semibold disabled:cursor-default disabled:opacity-45;
+.bench-current-active {
+  outline: 2px solid var(--la-color-link);
+  outline-offset: -1px;
 }
 
 .bench-divider {

@@ -1,44 +1,50 @@
 <template>
   <SettingsSection v-if="augments.length" section-id="augments" class="@container">
     <template #header>
-      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
-        <span class="settings-section-title row-start-2 whitespace-nowrap">
+      <div class="flex flex-nowrap items-center justify-between gap-1.5">
+        <span class="settings-section-title shrink-0 whitespace-nowrap">
           {{ t('opgg.champion.augments') }}
         </span>
-        <NRadioGroup
-          v-model:value="augmentRarity"
-          size="small"
-          class="col-start-2 row-start-1 max-w-full justify-self-end"
-        >
-          <NFlex :size="12" class="justify-end">
-            <AugmentRarityRadio
-              v-for="group of augments"
-              :key="group.rarity"
-              :rarity="group.rarity"
-            >
-              {{ group.rarityName }}
-            </AugmentRarityRadio>
-          </NFlex>
-        </NRadioGroup>
 
-        <div
-          class="col-start-2 row-start-2 flex flex-wrap items-center justify-end gap-x-3 gap-y-2"
-        >
-          <NCheckbox size="small" v-model:checked="showAdvancedStats">
+        <div class="ml-auto flex shrink-0 flex-nowrap items-center gap-1.5">
+          <NCheckbox
+            size="small"
+            v-model:checked="showAdvancedStats"
+            class="compact-control whitespace-nowrap"
+          >
             {{ t('opgg.champion.showAdvancedStats') }}
           </NCheckbox>
           <NSelect
             v-model:value="augmentSort"
             size="tiny"
             :options="augmentSortOptions"
-            class="w-36! max-w-full"
+            class="w-20! shrink-0"
             :consistent-menu-width="false"
             :render-label="renderLabel"
           />
-          <ExpandButton v-if="selectedAugments.length > 16" v-model:expanded="isAugmentsExpanded" />
+          <ExpandButton
+            v-if="selectedAugments.length > 16"
+            v-model:expanded="isAugmentsExpanded"
+            class="shrink-0"
+          />
         </div>
       </div>
     </template>
+
+    <div class="border-la-line/10 border-b px-2.5 py-1.5">
+      <NRadioGroup v-model:value="augmentRarity" size="small" class="compact-radios">
+        <div class="flex max-w-80 flex-nowrap items-center justify-start gap-4 overflow-x-auto">
+          <AugmentRarityRadio
+            v-for="group of augments"
+            :key="group.rarity"
+            :rarity="group.rarity"
+            class="shrink-0 whitespace-nowrap"
+          >
+            {{ group.rarityName }}
+          </AugmentRarityRadio>
+        </div>
+      </NRadioGroup>
+    </div>
 
     <div class="p-3">
       <div
@@ -99,7 +105,7 @@ import RecommendationRow from '@secondary-window/components/champion-statistics/
 import type { OpggKiwiAugmentRarity } from '@shared/types/champion-data/opgg'
 import { ArrowSort16Filled } from '@vicons/fluent'
 import { useTranslation } from 'i18next-vue'
-import { NCheckbox, NFlex, NIcon, NRadioGroup, NSelect, SelectOption } from 'naive-ui'
+import { NCheckbox, NIcon, NRadioGroup, NSelect, SelectOption } from 'naive-ui'
 import { computed, ref, watch, watchEffect } from 'vue'
 
 import { useOpggPage } from '../context'
@@ -208,3 +214,24 @@ watchEffect(() => {
   }
 })
 </script>
+
+<style scoped>
+.compact-control {
+  --n-font-size: 12px;
+  --n-size: 13px;
+  --n-label-padding: 0 0 0 4px;
+}
+
+.compact-radios {
+  --n-font-size: 12px;
+  --n-radio-size: 13px;
+  --n-label-padding: 0 0 0 4px;
+}
+
+.compact-control :deep(.n-checkbox__label),
+.compact-radios :deep(.n-radio__label) {
+  padding-left: 4px;
+  padding-right: 0;
+  font-size: 12px;
+}
+</style>

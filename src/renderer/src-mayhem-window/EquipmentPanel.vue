@@ -12,7 +12,7 @@
   >
     <nav>
       <button
-        v-for="tab in store.settings.shop.tabs"
+        v-for="tab in visibleTabs"
         :key="tab"
         type="button"
         :aria-pressed="active === tab"
@@ -21,50 +21,52 @@
         {{ t(`shop.${tab}`) }}
       </button>
     </nav>
-    <header>
+    <header class="shop-header">
       <strong>{{ resources.champions.name(store.championId) }}</strong>
       <span>{{ t('dragShop') }}</span>
     </header>
-    <template v-if="matches.length">
-      <h3>{{ t('matchedEquipment') }}</h3>
-      <div class="matches">
-        <article v-for="item in matches" :key="item.itemId">
-          <ItemDisplay :item-id="item.itemId" :size="36" />
-          <b>{{ itemName(item.itemId) }}</b>
-          <small>{{ resources.augments.name(item.augmentId) }}</small>
-          <strong>{{ percent(item.winRate) }}</strong>
-          <small>{{
-            item.augmentId === DESTINY_ID
-              ? `AramHex · ${t(`mayhemTier.${destiny?.band ?? 'all'}`)}`
-              : t('heroItemRate')
-          }}</small>
-        </article>
+    <div class="shop-content">
+      <template v-if="matches.length">
+        <h3>{{ t('matchedEquipment') }}</h3>
+        <div class="matches">
+          <article v-for="item in matches" :key="item.itemId">
+            <ItemDisplay :item-id="item.itemId" :size="36" />
+            <b>{{ itemName(item.itemId) }}</b>
+            <small>{{ resources.augments.name(item.augmentId) }}</small>
+            <strong>{{ percent(item.winRate) }}</strong>
+            <small>{{
+              item.augmentId === DESTINY_ID
+                ? `${t(`mayhemSource.${destinySource}`)} · ${t(`mayhemTier.${destiny?.band ?? 'all'}`)}`
+                : t('heroItemRate')
+            }}</small>
+          </article>
+        </div>
+      </template>
+      <div v-if="owned.length && !matches.length" class="muted">{{ t('noMatchedEquipment') }}</div>
+      <header>
+        <h3>{{ t(`shop.${active}`) }}</h3>
+        <span v-if="rows.length"
+          >{{
+            current.source === 'opgg' ? t('mayhemAramReference') : t(`mayhemSource.${current.source}`)
+          }}
+          · {{ t('mayhemTier.all') }}</span
+        >
+      </header>
+      <div v-if="rows.length" class="row labels">
+        <span class="grow"></span><span>{{ t('pick') }}</span
+        ><span>{{ t('win') }}</span>
       </div>
-    </template>
-    <div v-if="owned.length && !matches.length" class="muted">{{ t('noMatchedEquipment') }}</div>
-    <header>
-      <h3>{{ t(`shop.${active}`) }}</h3>
-      <span v-if="rows.length"
-        >{{
-          current.source === 'opgg' ? t('mayhemAramReference') : t(`mayhemSource.${current.source}`)
-        }}
-        · {{ t('mayhemTier.all') }}</span
-      >
-    </header>
-    <div v-if="rows.length" class="row labels">
-      <span class="grow"></span><span>{{ t('pick') }}</span
-      ><span>{{ t('win') }}</span>
-    </div>
-    <div v-for="(row, index) in rows" :key="index" class="row build">
-      <div class="grow">
-        <ItemDisplay v-for="(id, slot) in row.itemIds" :key="slot" :item-id="id" :size="30" />
-        <b v-if="row.itemIds.length === 1">{{ itemName(row.itemIds[0]) }}</b>
+      <div v-for="(row, index) in rows" :key="index" class="row build">
+        <div class="grow">
+          <ItemDisplay v-for="(id, slot) in row.itemIds" :key="slot" :item-id="id" :size="30" />
+          <b v-if="row.itemIds.length === 1">{{ itemName(row.itemIds[0]) }}</b>
+        </div>
+        <span>{{ row.pickRate == null ? '—' : percent(row.pickRate) }}</span>
+        <strong>{{ percent(row.winRate) }}</strong>
       </div>
-      <span>{{ row.pickRate == null ? '—' : percent(row.pickRate) }}</span>
-      <strong>{{ percent(row.winRate) }}</strong>
-    </div>
-    <div v-if="!rows.length" class="muted">
-      {{ t(loading ? 'mayhemLoading' : 'mayhemNoItems') }}
+      <div v-if="!rows.length" class="muted">
+        {{ t(loading ? 'mayhemLoading' : 'mayhemNoItems') }}
+      </div>
     </div>
   </section>
 </template>
@@ -88,6 +90,7 @@ const props = defineProps<{
   shop: Record<MayhemShopTab, { rows: ShopRow[]; source: string }>
   owned: number[]
   destiny: AramhexDestinyItems | null
+  destinySource: 'qq101' | 'aramhex'
   loading: boolean
 }>()
 const emit = defineEmits<{ layout: [bounds: MayhemShopBounds | null] }>()
@@ -95,21 +98,51 @@ const { t } = useTranslation('renderer', { keyPrefix: 'activity.championBench' }
 const resources = useAkariResourceProvider()
 const wm = useInstance(WindowManagerRenderer)
 const store = useMayhemWindowStore()
-const active = ref(store.settings.shop.defaultTab)
+const visibleTabs = computed(() => {
+  const tabs = store.settings.shop.tabs.filter(
+    (tab) => tab !== 'starting' || props.shop.starting.rows.length > 0
+  )
+  return tabs.length ? tabs : store.settings.shop.tabs
+})
+const active = ref(
+  visibleTabs.value.includes(store.settings.shop.defaultTab)
+    ? store.settings.shop.defaultTab
+    : (visibleTabs.value[0] ?? 'core')
+)
 watch(
-  () => store.settings.shop,
-  (settings) => {
-    active.value = settings.defaultTab
+  [() => store.settings.shop, visibleTabs],
+  ([settings, tabs]) => {
+    if (tabs.includes(settings.defaultTab)) {
+      active.value = settings.defaultTab
+    } else if (!tabs.includes(active.value)) {
+      active.value = tabs[0] ?? 'core'
+    }
   }
 )
+const isCompletedItem = (id: number) => {
+  const display = resources.items.display(id)
+  return display ? display.to.length === 0 && display.totalPrice >= 1500 : true
+}
 const current = computed(() => props.shop[active.value])
 const rows = computed(() =>
   current.value.rows
-    .filter((row) => row.itemIds.length && row.winRate >= 0 && row.winRate <= 1)
+    .filter(
+      (row) =>
+        row.itemIds.length &&
+        row.winRate >= 0 &&
+        row.winRate <= 1 &&
+        (active.value !== 'items' || row.itemIds.every(isCompletedItem))
+    )
     .sort((a, b) => b.winRate - a.winRate)
     .slice(0, 6)
 )
-const matches = computed(() => matchingItems(props.owned, props.shop.items.rows, props.destiny))
+const matches = computed(() =>
+  matchingItems(
+    props.owned,
+    props.shop.items.rows.filter((row) => row.itemIds.every(isCompletedItem)),
+    props.destiny
+  )
+)
 const itemName = (id: number) => resources.items.display(id)?.name ?? id
 const percent = (rate: number) => `${(rate * 100).toFixed(1)}%`
 
@@ -177,12 +210,13 @@ onBeforeUnmount(() => {
 .shop-panel {
   position: absolute;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   width: clamp(312px, 35vh, 464px);
   max-width: 100vw;
-  max-height: 90vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  padding: 10px 14px 14px;
+  height: min(520px, 76vh);
+  overflow: hidden;
+  padding: 10px 14px 12px;
   background: linear-gradient(165deg, #0c202df7, #060c13fa 65%);
   color: #f3efdb;
   border: 1px solid #518e9a;
@@ -193,6 +227,20 @@ onBeforeUnmount(() => {
   box-shadow: 0 4px 22px #0006;
   touch-action: none;
 }
+.shop-header {
+  flex-shrink: 0;
+}
+.shop-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 2px;
+}
+nav {
+  flex-shrink: 0;
+  border-bottom: 1px solid #b8e9ff26;
+}
 nav,
 header,
 .row,
@@ -200,9 +248,6 @@ header,
   display: flex;
   align-items: center;
   gap: 6px;
-}
-nav {
-  border-bottom: 1px solid #b8e9ff26;
 }
 button {
   flex: 1;

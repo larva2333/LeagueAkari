@@ -12,7 +12,24 @@ import type {
 } from './types'
 
 export class Qq101ChampionDataLoader {
+  private _cachedLatestPatch: { patch: string; fetchedAt: number } | null = null
+
   constructor(private readonly _api: Qq101DataSource) {}
+
+  private async _resolveLatestPatch(signal: AbortSignal): Promise<string | null> {
+    if (
+      this._cachedLatestPatch &&
+      Date.now() - this._cachedLatestPatch.fetchedAt < 30 * 60 * 1000
+    ) {
+      return this._cachedLatestPatch.patch
+    }
+    const patches = await this.loadPatches(signal)
+    const latest = patches[0]?.name ?? null
+    if (latest) {
+      this._cachedLatestPatch = { patch: latest, fetchedAt: Date.now() }
+    }
+    return latest
+  }
 
   loadPatches(signal: AbortSignal) {
     return this._api.getPatches({ signal })
@@ -44,16 +61,170 @@ export class Qq101ChampionDataLoader {
     return this._api.getClassicLanes({ signal })
   }
 
-  loadMayhemDetails(championId: number, signal: AbortSignal) {
-    return this._api.getMayhemDetails(championId, { signal })
+  async loadMayhemDetails(championId: number, signal: AbortSignal) {
+    const details = await this._api.getMayhemDetails(championId, { signal })
+    if (!details) {
+      return details
+    }
+    try {
+      const patch = await this._resolveLatestPatch(signal)
+      if (patch) {
+        const [
+          augmentsResult,
+          shoesCoreResult,
+          equipResult,
+          shoesListResult,
+          summonerSkillsResult,
+          fateWeaponsResult
+        ] = await Promise.allSettled([
+          this._api.getHexStationHeroAugments(patch, championId, { signal }),
+          this._api.getHexStationHeroShoesCore(patch, championId, { signal }),
+          this._api.getHexStationHeroEquipPerf(patch, championId, 0, 1, { signal }),
+          this._api.getHexStationHeroEquipPerf(patch, championId, 1, 0, { signal }),
+          this._api.getHexStationHeroSummonerSkills(patch, championId, { signal }),
+          this._api.getHexStationHeroFateWeapons(patch, championId, { signal })
+        ])
+
+        for (const result of [
+          augmentsResult,
+          shoesCoreResult,
+          equipResult,
+          shoesListResult,
+          summonerSkillsResult,
+          fateWeaponsResult
+        ]) {
+          if (
+            result.status === 'rejected' &&
+            (result.reason as { name?: string })?.name === 'AbortError'
+          ) {
+            throw result.reason
+          }
+        }
+
+        const hasHexStationData =
+          (augmentsResult.status === 'fulfilled' && augmentsResult.value.length > 0) ||
+          shoesCoreResult.status === 'fulfilled' ||
+          equipResult.status === 'fulfilled' ||
+          summonerSkillsResult.status === 'fulfilled' ||
+          fateWeaponsResult.status === 'fulfilled'
+
+        if (!hasHexStationData) {
+          return details
+        }
+
+        const summarizeSkillOrders = (orders: typeof details.skillOrders) => {
+          const valid = orders.filter((row) => row.abilityCodes.length >= 2)
+          if (!valid.length) return []
+          const topPick = [...valid].sort((a, b) => b.pickRate - a.pickRate)[0]
+          const topWin = [...valid].sort((a, b) => b.winRate - a.winRate)[0]
+          const picked =
+            topPick.abilityCodes.join('-') === topWin.abilityCodes.join('-')
+              ? [topPick]
+              : [topPick, topWin]
+          return picked.map((row, index) => ({
+            ...row,
+            rank: index + 1,
+            plans: row.plans.slice(0, 1)
+          }))
+        }
+
+        const shoeIds =
+          shoesListResult.status === 'fulfilled'
+            ? shoesListResult.value.map((entry) => entry.itemIds[0]).filter((id) => id > 0)
+            : []
+        const shoeIdSet = new Set(shoeIds)
+
+        return {
+          ...details,
+          // Drop legacy starting items, full six-item builds, and partner relations.
+          starting: [],
+          builds: [],
+          partners: [],
+          augments:
+            augmentsResult.status === 'fulfilled' && augmentsResult.value.length
+              ? augmentsResult.value
+              : details.augments,
+          augmentsByQuality:
+            augmentsResult.status === 'fulfilled' && augmentsResult.value.length
+              ? augmentsResult.value.filter((row) => row.quality !== null)
+              : details.augmentsByQuality,
+          boots: shoesCoreResult.status === 'fulfilled' ? shoesCoreResult.value.boots : [],
+          core: shoesCoreResult.status === 'fulfilled' ? shoesCoreResult.value.core : [],
+          items:
+            equipResult.status === 'fulfilled'
+              ? equipResult.value
+                  .filter(
+                    (entry) =>
+                      !shoeIdSet.has(entry.itemIds[0]) &&
+                      entry.sample >= 300 &&
+                      entry.pickRate >= 0.015
+                  )
+                  .map(({ sample: _sample, ...entry }, index) => ({
+                    ...entry,
+                    rank: index + 1
+                  }))
+              : [],
+          shoeIds,
+          fateWeapons:
+            fateWeaponsResult.status === 'fulfilled' ? fateWeaponsResult.value : [],
+          summonerSpells:
+            summonerSkillsResult.status === 'fulfilled' ? summonerSkillsResult.value : [],
+          skillOrders: summarizeSkillOrders(details.skillOrders)
+        }
+      }
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') {
+        throw error
+      }
+      // Fall back to legacy Mayhem details when hex_station is unavailable.
+    }
+    return details
   }
 
   async loadMayhemSummary(championId: number, signal: AbortSignal) {
-    const data = await this._loadDatedChampions(
+    const data = await this._loadMayhemChampions(signal)
+    return { ...data, champions: data.champions.filter((row) => row.championId === championId) }
+  }
+
+  private async _loadMayhemChampions(signal: AbortSignal) {
+    try {
+      const patch = await this._resolveLatestPatch(signal)
+      if (patch) {
+        const data = await this._api.getHexStationHeroRank(patch, { signal })
+        if (data.champions.length) {
+          return data
+        }
+      }
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') {
+        throw error
+      }
+      // Fall back to legacy Mayhem ranking endpoint.
+    }
+
+    return this._loadDatedChampions(
       (date) => this._api.getMayhemChampions(date, { signal }),
       signal
     )
-    return { ...data, champions: data.champions.filter((row) => row.championId === championId) }
+  }
+
+  private async _loadMayhemAugments(signal: AbortSignal) {
+    try {
+      const patch = await this._resolveLatestPatch(signal)
+      if (patch) {
+        const data = await this._api.getHexStationAugmentRank(patch, { signal })
+        if (data.augments.length) {
+          return data
+        }
+      }
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'AbortError') {
+        throw error
+      }
+      // Fall back to legacy Mayhem augments endpoint.
+    }
+
+    return this._api.getMayhemAugments({ signal })
   }
 
   loadRiftSection<K extends Qq101RiftSectionKey>(
@@ -108,7 +279,7 @@ export class Qq101ChampionDataLoader {
     }
 
     if (selection.board === 'augments') {
-      const data = await this._api.getMayhemAugments({ signal })
+      const data = await this._loadMayhemAugments(signal)
 
       return { mode: 'aram_mayhem', board: 'augments', data }
     }
@@ -119,10 +290,7 @@ export class Qq101ChampionDataLoader {
       return { mode: 'aram_mayhem', board: 'synergies', data }
     }
 
-    const data = await this._loadDatedChampions(
-      (date) => this._api.getMayhemChampions(date, { signal }),
-      signal
-    )
+    const data = await this._loadMayhemChampions(signal)
 
     return { mode: 'aram_mayhem', board: 'champions', data }
   }

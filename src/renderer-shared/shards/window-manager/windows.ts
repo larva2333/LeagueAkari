@@ -11,6 +11,7 @@ import {
   MAYHEM_WINDOW_MAIN_NAMESPACE,
   ONGOING_GAME_WINDOW_MAIN_NAMESPACE,
   SECONDARY_WINDOW_MAIN_NAMESPACE,
+  VOICE_ASSISTANT_WINDOW_MAIN_NAMESPACE,
   type WindowManagerRendererContext
 } from './context'
 import {
@@ -18,7 +19,8 @@ import {
   useMainWindowStore,
   useMayhemWindowStore,
   useOngoingGameWindowStore,
-  useSecondaryWindowStore
+  useSecondaryWindowStore,
+  useVoiceAssistantWindowStore
 } from './store'
 
 export class AkariMainWindow extends BaseAkariWindowRenderer<
@@ -204,5 +206,19 @@ export class AkariCdTimerWindow extends BaseAkariWindowRenderer<
   // 一份复制后的逻辑, 嗯. 就这样吧
   sendInGame(text: string) {
     return this._context.ipc.call(CD_TIMER_WINDOW_MAIN_NAMESPACE, 'sendInGame', text)
+  }
+}
+
+export class AkariVoiceAssistantWindow extends BaseAkariWindowRenderer<
+  ReturnType<typeof useVoiceAssistantWindowStore>,
+  ReturnType<typeof useVoiceAssistantWindowStore>['settings']
+> {
+  constructor(context: WindowManagerRendererContext) {
+    super(
+      context,
+      VOICE_ASSISTANT_WINDOW_MAIN_NAMESPACE,
+      () => useVoiceAssistantWindowStore(),
+      () => useVoiceAssistantWindowStore().settings
+    )
   }
 }

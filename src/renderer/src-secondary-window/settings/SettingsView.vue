@@ -1,6 +1,6 @@
 <template>
-  <div class="box-border flex min-h-0 w-full flex-col overflow-hidden">
-    <div class="flex shrink-0 items-center gap-2 px-3 pt-4 pb-6">
+  <div class="@container box-border flex min-h-0 w-full flex-col overflow-hidden">
+    <div class="flex shrink-0 items-center gap-2 px-3 pt-2.5 pb-3">
       <NTooltip placement="bottom">
         <template #trigger>
           <NButton
@@ -25,50 +25,58 @@
       </div>
     </div>
     <NScrollbar class="min-h-0 flex-1" content-class="px-2 pb-4">
-      <div class="flex flex-col gap-6">
+      <div class="flex flex-col gap-3.5">
         <SettingsSection :title="t('opgg.view.settings.sections.window')">
-          <SettingsNavigationRow
-            target-id="multi-window.secondary.enabled"
-            :label="t('settings.multiWindow.secondaryWindow.enabled.label')"
-            :description="t('settings.multiWindow.secondaryWindow.enabled.description')"
-          >
-            <span class="text-la-fg/60 text-[13px] whitespace-nowrap">
-              {{
-                t(
-                  windowStore.settings.enabled
-                    ? 'settings.navigation.enabled'
-                    : 'settings.navigation.disabled'
-                )
-              }}
-            </span>
-          </SettingsNavigationRow>
-          <SettingsRow
-            v-if="appCommon.isWindows"
-            :label="t('settings.multiWindow.secondaryWindow.attachToClient.label')"
-            :label-description="
-              t('settings.multiWindow.secondaryWindow.attachToClient.description')
-            "
-          >
-            <NSwitch
-              :value="windowStore.settings.attachToClient"
-              :aria-label="t('settings.multiWindow.secondaryWindow.attachToClient.label')"
-              size="small"
-              @update:value="windowManager.secondaryWindow.setAttachToClient($event)"
-            />
-          </SettingsRow>
-          <SettingsRow
-            :setting-id="AUTO_RUNES_TARGET_ID"
-            :label="t('opgg.automation.enabled')"
-            :label-description="t('opgg.automation.description')"
-          >
-            <NSwitch
-              :value="automation.enabled"
-              :disabled="savingAutomation"
-              :aria-label="t('opgg.automation.enabled')"
-              size="small"
-              @update:value="saveAutomation({ ...automation, enabled: $event })"
-            />
-          </SettingsRow>
+          <div class="settings-pair-grid">
+            <SettingsNavigationRow
+              target-id="multi-window.secondary.enabled"
+              :label="t('settings.multiWindow.secondaryWindow.enabled.label')"
+              :description="t('settings.multiWindow.secondaryWindow.enabled.description')"
+              :label-width="0"
+              :gap="12"
+            >
+              <span class="text-la-fg/60 text-[13px] whitespace-nowrap">
+                {{
+                  t(
+                    windowStore.settings.enabled
+                      ? 'settings.navigation.enabled'
+                      : 'settings.navigation.disabled'
+                  )
+                }}
+              </span>
+            </SettingsNavigationRow>
+            <SettingsRow
+              v-if="appCommon.isWindows"
+              :label="t('settings.multiWindow.secondaryWindow.attachToClient.label')"
+              :label-description="
+                t('settings.multiWindow.secondaryWindow.attachToClient.description')
+              "
+              :label-width="0"
+              :gap="12"
+            >
+              <NSwitch
+                :value="windowStore.settings.attachToClient"
+                :aria-label="t('settings.multiWindow.secondaryWindow.attachToClient.label')"
+                size="small"
+                @update:value="windowManager.secondaryWindow.setAttachToClient($event)"
+              />
+            </SettingsRow>
+            <SettingsRow
+              :setting-id="AUTO_RUNES_TARGET_ID"
+              :label="t('opgg.automation.enabled')"
+              :label-description="t('opgg.automation.description')"
+              :label-width="0"
+              :gap="12"
+            >
+              <NSwitch
+                :value="automation.enabled"
+                :disabled="savingAutomation"
+                :aria-label="t('opgg.automation.enabled')"
+                size="small"
+                @update:value="saveAutomation({ ...automation, enabled: $event })"
+              />
+            </SettingsRow>
+          </div>
         </SettingsSection>
         <SettingsSection
           v-if="store.visibleSources.length"
@@ -94,7 +102,7 @@
               :value="flashPosition"
               @update:value="setFlashPosition"
             >
-              <div class="flex flex-col gap-1">
+              <div class="flex flex-row flex-wrap gap-x-4 gap-y-1">
                 <NRadio value="d">{{ t('opgg.view.settings.flashPosition.options.d') }}</NRadio>
                 <NRadio value="f">{{ t('opgg.view.settings.flashPosition.options.f') }}</NRadio>
                 <NRadio value="auto">{{
@@ -176,3 +184,37 @@ const saveAutomation = async (value: ChampionDataAutomationSettings) => {
   }
 }
 </script>
+
+<style scoped>
+@reference '@renderer-shared/assets/css/tailwind.css';
+
+.settings-pair-grid {
+  @apply grid grid-cols-1;
+}
+
+.settings-pair-grid > :deep(.settings-row) {
+  @apply border-la-line/5 dark:border-la-line/10 border-b py-2.5;
+}
+
+.settings-pair-grid > :deep(.settings-row:last-child) {
+  @apply border-b-0;
+}
+
+@media (min-width: 580px) {
+  .settings-pair-grid {
+    @apply grid-cols-2;
+  }
+
+  .settings-pair-grid > :deep(.settings-row:nth-child(odd)) {
+    @apply border-la-line/5 dark:border-la-line/10 border-r;
+  }
+
+  .settings-pair-grid > :deep(.settings-row:nth-child(odd):last-child) {
+    @apply col-span-2 border-r-0;
+  }
+
+  .settings-pair-grid > :deep(.settings-row:nth-last-child(2):nth-child(odd)) {
+    @apply border-b-0;
+  }
+}
+</style>

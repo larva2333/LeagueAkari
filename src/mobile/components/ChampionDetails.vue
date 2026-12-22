@@ -1,8 +1,30 @@
 <template>
   <div v-if="champion" class="champion-details">
+    <div class="breadcrumb-bar">
+      <button
+        type="button"
+        class="breadcrumb-back"
+        :disabled="disabled"
+        @click="goBack"
+      >
+        ← {{ t('lanMobile.phone.back') }}
+      </button>
+      <nav class="breadcrumb-path" :aria-label="t('lanMobile.phone.sections')">
+        <button
+          type="button"
+          class="breadcrumb-link"
+          :disabled="disabled"
+          @click="goBack"
+        >
+          {{ t('lanMobile.phone.champions') }}
+        </button>
+        <span class="breadcrumb-sep">/</span>
+        <span class="breadcrumb-current">{{ champion.name }}</span>
+      </nav>
+    </div>
     <div class="champion-heading">
       <span class="ranked-icon champion-portrait"
-        ><MobileIcon :resource="champion" :token="token" /><span
+        ><MobileIcon :resource="champion" /><span
           v-if="champion.rank"
           class="rank-badge"
           >#{{ champion.rank }}</span
@@ -42,13 +64,15 @@
         {{
           option === 'runes' && !champion.runes.length
             ? t('lanMobile.phone.spells')
-            : t(`lanMobile.phone.section.${option}`)
+            : option === 'fateWeapon'
+              ? t('lanMobile.phone.itemSlots.fateWeapon')
+              : t(`lanMobile.phone.section.${option}`)
         }}
       </button>
     </nav>
 
-    <template v-if="section === 'all' || section === 'items'">
-      <section v-for="group in champion.items" :key="group.slot" class="data-card item-section">
+    <template v-if="visibleItemGroups.length">
+      <section v-for="group in visibleItemGroups" :key="group.slot" class="data-card item-section">
         <h2>{{ t(`lanMobile.phone.itemSlots.${group.slot}`) }}</h2>
         <div
           class="item-grid"
@@ -67,24 +91,50 @@
                 v-for="(item, itemIndex) in option.items"
                 :key="`${item.id}-${itemIndex}`"
                 :resource="item"
-                :token="token"
             /></span>
           </button>
         </div>
       </section>
     </template>
 
-    <section
-      v-if="champion.augments.length && (section === 'all' || section === 'augments')"
-      class="data-card"
-    >
-      <h2>{{ t('lanMobile.phone.section.augments') }}</h2>
-      <AugmentGrid
-        :augments="champion.augments"
-        :token="token"
-        @inspect="$emit('inspect', $event)"
-      />
-    </section>
+    <template v-if="champion.augments.length && (section === 'all' || section === 'augments')">
+      <section v-if="champion.augmentHighlights" class="data-card augment-highlights-card">
+        <div
+          v-for="group in highlightGroups"
+          :key="group.key"
+          class="augment-highlight-group"
+          :class="`augment-highlight-group--${group.key}`"
+        >
+          <h2>{{ t(`lanMobile.phone.${group.titleKey}`) }}</h2>
+          <div class="augment-highlight-list">
+            <button
+              v-for="augment in group.items"
+              :key="augment.id"
+              class="augment-highlight-tile"
+              :class="augment.rarity ? `rarity-${augment.rarity}` : ''"
+              @click="$emit('inspect', [augment])"
+            >
+              <span class="ranked-icon"
+                ><MobileIcon :resource="augment" /><span class="rank-badge">{{
+                  augment.rank
+                }}</span></span
+              >
+              <span class="augment-highlight-name">{{ augment.name }}</span>
+              <span v-if="augment.lift != null" class="augment-highlight-stat"
+                >{{ augment.lift > 0 ? '+' : '' }}{{ augment.lift.toFixed(1) }}%</span
+              >
+            </button>
+          </div>
+        </div>
+      </section>
+      <section class="data-card">
+        <h2>{{ t('lanMobile.phone.section.augments') }}</h2>
+        <AugmentGrid
+          :augments="champion.augments"
+          @inspect="$emit('inspect', $event)"
+        />
+      </section>
+    </template>
 
     <template v-if="section === 'all' || section === 'runes'">
       <section v-if="champion.runes.length" class="data-card">
@@ -100,7 +150,7 @@
                 :aria-label="perk.name"
                 @click="$emit('inspect', [perk])"
               >
-                <MobileIcon :resource="perk" :token="token" />
+                <MobileIcon :resource="perk" />
               </button>
             </div>
             <button
@@ -131,7 +181,7 @@
                 :aria-label="spell.name"
                 @click="$emit('inspect', [spell])"
               >
-                <MobileIcon :resource="spell" :token="token" />
+                <MobileIcon :resource="spell" />
               </button>
             </div>
             <button
@@ -182,7 +232,7 @@
         </div>
       </div>
     </section>
-    <div v-if="sectionOptions.length === 1" class="empty-state">
+    <div v-if="sectionOptions.length === 0" class="empty-state">
       {{ t('lanMobile.phone.empty') }}
     </div>
   </div>
@@ -205,7 +255,6 @@ import MobileIcon from './MobileIcon.vue'
 const props = defineProps<{
   view: LanMobileView
   snapshot: LanMobileSnapshot
-  token: string
   disabled: boolean
 }>()
 const emit = defineEmits<{
@@ -229,13 +278,35 @@ const isBuildReferenceUnavailable = computed(
     props.view.effectiveSource === 'opgg' &&
     !buildReference.value
 )
-type Section = 'all' | 'items' | 'augments' | 'runes' | 'skills'
+type Section = 'all' | 'fateWeapon' | 'items' | 'augments' | 'runes' | 'skills'
 const section = ref<Section>('all')
+const fateWeaponGroup = computed(
+  () => champion.value?.items.find((group) => group.slot === 'fateWeapon') ?? null
+)
+const regularItemGroups = computed(() =>
+  (champion.value?.items ?? []).filter((group) => group.slot !== 'fateWeapon')
+)
+const visibleItemGroups = computed(() => {
+  if (section.value === 'fateWeapon') {
+    return fateWeaponGroup.value ? [fateWeaponGroup.value] : []
+  }
+  if (section.value === 'items') {
+    return fateWeaponGroup.value ? regularItemGroups.value : (champion.value?.items ?? [])
+  }
+  if (section.value === 'all') {
+    return champion.value?.items ?? []
+  }
+  return []
+})
 const sectionOptions = computed<Section[]>(() => {
   const value = champion.value
+  const hasFateWeapon = Boolean(fateWeaponGroup.value)
+  const hasRegularItems = hasFateWeapon
+    ? regularItemGroups.value.length > 0
+    : Boolean(value?.items.length)
   return [
-    'all',
-    ...(value?.items.length ? ['items' as const] : []),
+    hasFateWeapon ? ('fateWeapon' as const) : ('all' as const),
+    ...(hasRegularItems ? ['items' as const] : []),
     ...(value?.augments.length ? ['augments' as const] : []),
     ...(value?.runes.length || value?.summonerSpells.length ? ['runes' as const] : []),
     ...(value?.abilities.length ? ['skills' as const] : [])
@@ -246,25 +317,47 @@ watch(
   () => {
     section.value = champion.value?.augments.length
       ? 'augments'
-      : champion.value?.items.length
-        ? 'items'
-        : 'all'
+      : fateWeaponGroup.value
+        ? 'fateWeapon'
+        : champion.value?.items.length
+          ? 'items'
+          : 'all'
   },
   { immediate: true }
 )
 watch(sectionOptions, (options) => {
-  if (!options.includes(section.value)) section.value = options[1] ?? 'all'
+  if (!options.includes(section.value)) {
+    section.value =
+      options.includes('augments')
+        ? 'augments'
+        : (options[0] ?? 'all')
+  }
 })
 const tierText = computed(() => {
   const tier = champion.value?.tier
   if (tier === 0 || tier === 'OP') return 'OP'
   return typeof tier === 'number' ? `T${tier}` : tier
 })
+const highlightGroups = computed(() => {
+  const highlights = champion.value?.augmentHighlights
+  if (!highlights) return []
+  return [
+    { key: 'recommended' as const, titleKey: 'recommendedAugments', items: highlights.recommended },
+    { key: 'avoid' as const, titleKey: 'avoidAugments', items: highlights.avoid }
+  ].filter((group) => group.items.length > 0)
+})
 const applyUnavailableText = computed(() =>
   props.snapshot.applyUnavailableReason
     ? t(`lanMobile.errors.${props.snapshot.applyUnavailableReason}`)
     : ''
 )
+const goBack = () => {
+  if (window.history.state?.canGoBack) {
+    window.history.back()
+    return
+  }
+  emit('command', { type: 'tab', value: 'champions' })
+}
 const apply = (target: LanMobileApplyCommand['target'], index: number) => {
   if (!champion.value || !props.snapshot.canApply || props.disabled) return
   emit('command', {

@@ -1,5 +1,5 @@
 lanMobile:
-  title: 局域网手机端
+  title: 手机端
   enabled: 开启
   disabled: 已关闭
   running: 已开启
@@ -8,7 +8,7 @@ lanMobile:
   miniRankTooltip: '{{champion}} · {{rank}}'
   settings:
     description: 在同一局域网的手机浏览器查看英雄数据，自动跟随电脑切换英雄与筛选条件
-    enableLabel: 启用局域网手机端
+    enableLabel: 启用手机端
     portLabel: 服务端口
     portDescription: 手机访问使用的本机端口，默认 23946。更改后需重新扫码
     applyLabel: 允许手机应用符文／技能
@@ -48,6 +48,7 @@ lanMobile:
     filters: 筛选
     refresh: 刷新
     champions: 榜单
+    back: 返回
     currentChampion: 英雄
     searchChampion: 搜索英雄
     searchAugment: 搜索强化符文
@@ -73,10 +74,14 @@ lanMobile:
       augments: 强化符文
       runes: 符文／技能
       skills: 技能点法
+    recommendedAugments: 优选海克斯
+    avoidAugments: 避雷海克斯
     itemSlots:
       starting: 初始装备
       boots: 鞋子
       core: 核心装备
+      completed: 成装
+      fateWeapon: 命运之武器
       fourth: 第四件装备
       fifth: 第五件装备
       sixth: 第六件装备

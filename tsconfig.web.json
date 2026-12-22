@@ -14,6 +14,8 @@
     "src/renderer/src-cd-timer-window/**/*.vue",
     "src/renderer/src-mayhem-window/**/*",
     "src/renderer/src-mayhem-window/**/*.vue",
+    "src/renderer/src-voice-assistant-window/**/*",
+    "src/renderer/src-voice-assistant-window/**/*.vue",
     "src/preload/*.d.ts",
     "src/shared/**/*",
     "src/renderer-shared/**/*",
@@ -32,6 +34,7 @@
       "@ongoing-game-window/*": ["./src/renderer/src-ongoing-game-window/*"],
       "@cd-timer-window/*": ["./src/renderer/src-cd-timer-window/*"],
       "@mayhem-window/*": ["./src/renderer/src-mayhem-window/*"],
+      "@voice-assistant-window/*": ["./src/renderer/src-voice-assistant-window/*"],
       "@shared/*": ["./src/shared/*"],
       "@renderer-shared/*": ["./src/renderer-shared/*"]
     },

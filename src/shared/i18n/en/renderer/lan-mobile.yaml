@@ -1,5 +1,5 @@
 lanMobile:
-  title: LAN mobile
+  title: Mobile
   enabled: Enable
   disabled: Disabled
   running: Running
@@ -9,7 +9,7 @@ lanMobile:
   miniRankTooltip: '{{champion}} · {{rank}}'
   settings:
     description: View champion data in a phone browser on the same local network and follow desktop champion and filter changes
-    enableLabel: Enable LAN mobile
+    enableLabel: Enable mobile
     portLabel: Service port
     portDescription: Local port used by the phone, 23946 by default. Scan again after changing it
     applyLabel: Allow applying runes / spells from mobile
@@ -49,6 +49,7 @@ lanMobile:
     filters: Filters
     refresh: Refresh
     champions: Rankings
+    back: Back
     currentChampion: Champion
     searchChampion: Search champions
     searchAugment: Search augments
@@ -74,10 +75,14 @@ lanMobile:
       augments: Augments
       runes: Runes / spells
       skills: Skills
+    recommendedAugments: Top augments
+    avoidAugments: Avoid augments
     itemSlots:
       starting: Starting items
       boots: Boots
       core: Core items
+      completed: Completed items
+      fateWeapon: Fate weapon
       fourth: Fourth item
       fifth: Fifth item
       sixth: Sixth item

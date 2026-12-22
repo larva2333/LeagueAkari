@@ -16,6 +16,7 @@ export interface MayhemAugmentRecommendation {
   source: MayhemRecommendationSource
   ratingSource: Exclude<MayhemRecommendationSource, 'aramhex'> | null
   band: 'casual' | 'mid' | 'high' | null
+  lift?: number | null
 }
 
 export function createMayhemAugmentRecommendations(
@@ -50,9 +51,8 @@ export function createMayhemAugmentRecommendations(
     const aramhex = aramhexAugments.get(augmentId)
     const aramkit = aramkitAugments.get(augmentId)
 
-    // Ratings and pick rates follow QQ101 -> OP.GG -> ARAMKit. AramHex and
-    // ARAMKit supply champion win-rate samples that the two primary sources
-    // do not expose, with ARAMKit only filling gaps left by AramHex.
+    // Prefer QQ101 hex_station data when it exposes champion win rates and samples.
+    // AramHex and ARAMKit fill gaps left by QQ101 or legacy payloads.
     const opggRating = opgg?.tier != null ? `T${opgg.tier}` : null
     const rating = qq101?.grade || opggRating || aramkit?.tier || null
     const ratingSource = qq101?.grade
@@ -62,18 +62,33 @@ export function createMayhemAugmentRecommendations(
         : aramkit?.tier
           ? ('aramkit' as const)
           : null
-    const winRateSource = aramhex ? ('aramhex' as const) : aramkit ? ('aramkit' as const) : null
+    const qq101WinRate = qq101?.winRate ?? null
+    const winRateSource =
+      qq101WinRate !== null
+        ? ('qq101' as const)
+        : aramhex
+          ? ('aramhex' as const)
+          : aramkit
+            ? ('aramkit' as const)
+            : null
 
     return {
       augmentId,
-      winRate: aramhex?.winRate ?? aramkit?.winRate ?? null,
-      games: aramhex?.games ?? aramkit?.sampleCount ?? null,
+      winRate: qq101WinRate ?? aramhex?.winRate ?? aramkit?.winRate ?? null,
+      games:
+        winRateSource === 'qq101'
+          ? (qq101?.sample ?? null)
+          : (aramhex?.games ?? aramkit?.sampleCount ?? null),
       rating,
       ratingSource,
       pickRate: qq101?.pickRate ?? aramkit?.pickRate ?? null,
-      lowSample: aramhex?.lowSample ?? (aramkit ? aramkit.sampleCount < 100 : false),
+      lowSample:
+        winRateSource === 'qq101'
+          ? (qq101?.sample ?? 0) < 300
+          : (aramhex?.lowSample ?? (aramkit ? aramkit.sampleCount < 100 : false)),
       source: winRateSource ?? (qq101 ? 'qq101' : opgg ? 'opgg' : aramkit ? 'aramkit' : 'aramhex'),
-      band: aramhex?.band ?? null
+      band: winRateSource === 'qq101' ? null : (aramhex?.band ?? null),
+      lift: winRateSource === 'qq101' ? (qq101?.lift ?? null) : null
     }
   })
 

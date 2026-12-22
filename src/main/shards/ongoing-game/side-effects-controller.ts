@@ -43,6 +43,8 @@ export class OngoingGameSideEffectsController {
             return
           }
 
+          await this._savePremadeRecord()
+
           const filteredPlayers = players.filter((p) => p !== leagueClient.data.summoner.me?.puuid)
 
           for (const player of filteredPlayers) {
@@ -68,6 +70,69 @@ export class OngoingGameSideEffectsController {
         }
       }
     )
+  }
+
+  private async _savePremadeRecord() {
+    const { leagueClient, logger, savedPlayer, state } = this._context
+    const auth = leagueClient.state.auth
+
+    if (
+      !auth ||
+      state.queryStage.phase !== 'in-game' ||
+      !state.queryStage.gameInfo?.gameId
+    ) {
+      return
+    }
+
+    const gameId = state.queryStage.gameInfo.gameId
+
+    const teamIdentifierMap: Record<string, string> = {}
+    for (const [teamIdentifier, puuids] of Object.entries(state.teams || {})) {
+      for (const puuid of puuids) {
+        teamIdentifierMap[puuid] = teamIdentifier
+      }
+    }
+
+    const filterSameTeamGroups = (groups: string[][]) =>
+      groups.filter((group) => {
+        if (group.length < 2) {
+          return false
+        }
+
+        const firstTeam = teamIdentifierMap[group[0]]
+        return firstTeam !== undefined && group.every((p) => teamIdentifierMap[p] === firstTeam)
+      })
+
+    const officialGroups = filterSameTeamGroups(Object.values(state.teamParticipantGroups))
+    const inferredGroups = filterSameTeamGroups(state.inferredPremadeTeams)
+
+    try {
+      if (officialGroups.length > 0) {
+        await savedPlayer.saveGamePremadeRecord({
+          gameId,
+          region: auth.region,
+          rsoPlatformId: auth.rsoPlatformId,
+          source: 'official',
+          groups: officialGroups
+        })
+        logger.info(`Saved official premade record for game ${gameId}`, {
+          groupCount: officialGroups.length
+        })
+      } else if (inferredGroups.length > 0) {
+        await savedPlayer.saveGamePremadeRecord({
+          gameId,
+          region: auth.region,
+          rsoPlatformId: auth.rsoPlatformId,
+          source: 'inferred',
+          groups: inferredGroups
+        })
+        logger.info(`Saved inferred premade record for game ${gameId}`, {
+          groupCount: inferredGroups.length
+        })
+      }
+    } catch (error) {
+      logger.warn(`Failed to save premade record for game ${gameId}`, error)
+    }
   }
 
   private _watchTaggedPlayerReminders() {

@@ -1,7 +1,14 @@
 <template>
   <main class="mobile-app">
+    <div
+      v-if="view && snapshot && (view.loading || busy)"
+      class="loading-bar"
+      role="status"
+      :aria-label="t('lanMobile.phone.loading')"
+    />
     <header class="topbar">
       <div class="brand">
+        <img src="/assets/app-icon.png" class="brand-icon" alt="" />
         League Akari <span>{{ t('lanMobile.phone.title') }}</span>
       </div>
       <div class="connection-badges">
@@ -17,56 +24,30 @@
       </div>
     </header>
     <div v-if="connectionError" class="connection-warning" role="status">
-      <p>
-        {{
-          t(
-            connectionError === 'unauthorized'
-              ? 'lanMobile.phone.invalidAddress'
-              : 'lanMobile.phone.offline'
-          )
-        }}
-      </p>
-      <button v-if="connectionError !== 'unauthorized'" class="secondary-button" @click="connect">
+      <p>{{ t('lanMobile.phone.offline') }}</p>
+      <button class="secondary-button" @click="connect">
         {{ t('lanMobile.phone.reconnect') }}
       </button>
     </div>
     <template v-if="view && snapshot">
       <section class="controls data-card">
         <div class="primary-controls">
-          <select
+          <MobileSelect
             :value="view.source"
+            :options="view.filters.sources"
             :disabled="disabled"
             :aria-label="t('lanMobile.phone.source')"
             @change="changeSource"
-          >
-            <option
-              v-for="option in view.filters.sources"
-              :key="option.value"
-              :value="option.value"
-              :disabled="option.disabled"
-            >
-              {{ option.label }}
-            </option>
-          </select>
-          <select
+          />
+          <MobileSelect
             :value="view.mode"
+            :options="view.filters.modes"
             :disabled="disabled"
             :aria-label="t('lanMobile.phone.mode')"
             @change="changeMode"
-          >
-            <option v-for="option in view.filters.modes" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
+          />
           <button
-            class="icon-button"
-            :disabled="disabled"
-            :aria-label="t('lanMobile.phone.refresh')"
-            @click="handleCommand({ type: 'refresh' })"
-          >
-            ↻
-          </button>
-          <button
+            type="button"
             class="secondary-button champions-button"
             :disabled="disabled"
             @click="
@@ -84,45 +65,56 @@
               )
             }}
           </button>
+          <button
+            type="button"
+            class="icon-button refresh-button"
+            :disabled="disabled"
+            :aria-label="t('lanMobile.phone.refresh')"
+            @click="handleCommand({ type: 'refresh' })"
+          >
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path
+                d="M20 12A8 8 0 1 1 17.66 6.34M20 4V9H15"
+                stroke="currentColor"
+                stroke-width="2.1"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
         </div>
-        <button
-          v-if="filterRows.length"
-          class="filter-summary"
-          :aria-expanded="filtersExpanded"
-          aria-controls="mobile-filter-controls"
-          @click="filtersExpanded = !filtersExpanded"
-        >
+        <div v-if="filterRows.length" class="filter-summary">
           <span>{{ filterSummary }}</span>
-          <span>{{ t('lanMobile.phone.filters') }} {{ filtersExpanded ? '▴' : '▾' }}</span>
-        </button>
+          <button
+            type="button"
+            class="filter-toggle"
+            :aria-expanded="filtersExpanded"
+            aria-controls="mobile-filter-controls"
+            @click="filtersExpanded = !filtersExpanded"
+          >
+            {{ t('lanMobile.phone.filters') }} {{ filtersExpanded ? '▴' : '▾' }}
+          </button>
+        </div>
         <div
           v-if="filterRows.length && filtersExpanded"
           id="mobile-filter-controls"
           class="filter-controls"
         >
-          <label v-for="row in filterRows" :key="row.type"
-            ><span>{{ row.label }}</span
-            ><select
+          <div v-for="row in filterRows" :key="row.type" class="filter-field">
+            <span>{{ row.label }}</span>
+            <MobileSelect
               :value="row.value"
+              :options="row.options"
               :disabled="disabled"
+              :aria-label="row.label"
               @change="changeFilter(row.type, $event)"
-            >
-              <option v-for="option in row.options" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select></label
-          >
+            />
+          </div>
         </div>
         <div v-if="view.source !== view.effectiveSource && view.effectiveSource" class="muted">
           {{ t('lanMobile.phone.effectiveSource', { source: view.effectiveSource }) }}
         </div>
       </section>
-      <div
-        v-if="view.loading || busy"
-        class="loading-bar"
-        role="status"
-        :aria-label="t('lanMobile.phone.loading')"
-      />
       <div v-if="view.unavailable" class="empty-state">
         {{ t('lanMobile.phone.dataUnavailable') }}
       </div>
@@ -140,7 +132,7 @@
           </button>
         </nav>
         <section v-if="overviewSection === 'augments' && view.augments.length" class="data-card">
-          <AugmentGrid :augments="view.augments" :token="token" @inspect="inspected = $event" />
+          <AugmentGrid :augments="view.augments" @inspect="inspected = $event" />
         </section>
         <template v-else>
           <input
@@ -159,7 +151,7 @@
               @click="handleCommand({ type: 'champion', value: champion.id })"
             >
               <span class="ranked-icon"
-                ><MobileIcon :resource="champion" :token="token" /><span
+                ><MobileIcon :resource="champion" /><span
                   v-if="champion.rank"
                   class="rank-badge"
                   >#{{ champion.rank }}</span
@@ -176,7 +168,6 @@
         v-else-if="view.champion"
         :view="view"
         :snapshot="snapshot"
-        :token="token"
         :disabled="disabled"
         @command="handleCommand"
         @inspect="inspected = $event"
@@ -188,7 +179,7 @@
     <div v-else-if="!connectionError" class="empty-state">
       {{ t(snapshot ? 'lanMobile.phone.waitingForDesktop' : 'lanMobile.phone.connecting') }}
     </div>
-    <ResourceDetails :resources="inspected" :token="token" @close="inspected = null" />
+    <ResourceDetails :resources="inspected" @close="inspected = null" />
     <div v-if="toast" class="toast" :class="{ 'toast-error': toast.error }" role="status">
       {{ toast.text }}
     </div>
@@ -205,16 +196,17 @@ import type {
 import type { ChampionDataSourceId } from '@shared/types/champion-data'
 import i18next from 'i18next'
 import { useTranslation } from 'i18next-vue'
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 
 import AugmentGrid from './components/AugmentGrid.vue'
 import ChampionDetails from './components/ChampionDetails.vue'
 import MobileIcon from './components/MobileIcon.vue'
+import MobileSelect from './components/MobileSelect.vue'
 import ResourceDetails from './components/ResourceDetails.vue'
 import { useMobileConnection } from './connection'
 
 const { t } = useTranslation()
-const { token, snapshot, synchronized, busy, connectionError, connect, sendCommand } =
+const { snapshot, synchronized, busy, connectionError, connect, sendCommand } =
   useMobileConnection()
 const view = computed(() => snapshot.value?.view)
 const disabled = computed(() => !synchronized.value || busy.value || !!view.value?.loading)
@@ -224,6 +216,82 @@ const overviewSection = ref<'champions' | 'augments'>('champions')
 const inspected = ref<MobileResource[] | null>(null)
 const toast = ref<{ text: string; error: boolean } | null>(null)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
+let historyInitialized = false
+let lastHistoryKey: string | null = null
+let pendingHistoryKey: string | null = null
+
+const getRouteState = (tab: 'champions' | 'champion', championId: number | null) =>
+  tab === 'champion' && championId
+    ? { key: `champion:${championId}`, hash: `#champion=${championId}`, tab, championId }
+    : { key: 'champions', hash: '#champions', tab: 'champions' as const, championId: null }
+
+const parseHashRoute = (hash: string): { key: string; tab: 'champions' | 'champion'; championId: number | null } | null => {
+  if (hash === '#champions') {
+    return { key: 'champions', tab: 'champions', championId: null }
+  }
+  const match = /^#champion=(\d+)$/.exec(hash)
+  if (match) {
+    const championId = Number(match[1])
+    if (Number.isInteger(championId) && championId > 0) {
+      return { key: `champion:${championId}`, tab: 'champion', championId }
+    }
+  }
+  return null
+}
+
+const syncHistoryFromView = (tab: 'champions' | 'champion', championId: number | null) => {
+  const next = getRouteState(tab, championId)
+  if (!historyInitialized) {
+    historyInitialized = true
+    lastHistoryKey = next.key
+    window.history.replaceState(
+      { akariRoute: true, canGoBack: false, tab: next.tab, championId: next.championId },
+      '',
+      next.hash
+    )
+    return
+  }
+  if (pendingHistoryKey !== null) {
+    if (next.key === pendingHistoryKey) {
+      lastHistoryKey = next.key
+      pendingHistoryKey = null
+    }
+    return
+  }
+  if (next.key === lastHistoryKey) {
+    return
+  }
+  lastHistoryKey = next.key
+  window.history.pushState(
+    { akariRoute: true, canGoBack: true, tab: next.tab, championId: next.championId },
+    '',
+    next.hash
+  )
+}
+
+const handlePopState = (event: PopStateEvent) => {
+  const state = event.state as { tab?: 'champions' | 'champion'; championId?: number | null } | null
+  const target =
+    state?.tab === 'champions' || state?.tab === 'champion'
+      ? getRouteState(state.tab, state.championId ?? null)
+      : parseHashRoute(window.location.hash)
+  if (!target || !view.value) return
+
+  const current = getRouteState(view.value.tab, view.value.championId)
+  if (target.key === current.key) {
+    lastHistoryKey = target.key
+    pendingHistoryKey = null
+    return
+  }
+
+  pendingHistoryKey = target.key
+  lastHistoryKey = target.key
+  if (target.tab === 'champions') {
+    void sendCommand({ type: 'tab', value: 'champions' })
+  } else if (target.championId) {
+    void sendCommand({ type: 'champion', value: target.championId })
+  }
+}
 
 const visibleChampions = computed(() => {
   const query = championSearch.value.trim().toLowerCase()
@@ -266,6 +334,15 @@ watch(
     inspected.value = null
   }
 )
+watch(
+  () => (view.value ? [view.value.tab, view.value.championId] as const : null),
+  (route) => {
+    if (route) {
+      syncHistoryFromView(route[0], route[1])
+    }
+  },
+  { immediate: true }
+)
 const handleCommand = async (command: LanMobileCommand) => {
   if (disabled.value) return
   const result = await sendCommand(command)
@@ -280,18 +357,19 @@ const handleCommand = async (command: LanMobileCommand) => {
     }, 5_000)
   }
 }
-const selectedValue = (event: Event) => (event.target as HTMLSelectElement).value
-const changeSource = (event: Event) =>
-  handleCommand({ type: 'source', value: selectedValue(event) as ChampionDataSourceId })
-const changeMode = (event: Event) =>
-  handleCommand({ type: 'mode', value: selectedValue(event) as ChampionDataMode })
-const changeFilter = (type: 'region' | 'tier' | 'patch' | 'position', event: Event) => {
-  const value = selectedValue(event)
-  return type === 'position'
+const changeSource = (value: string) =>
+  handleCommand({ type: 'source', value: value as ChampionDataSourceId })
+const changeMode = (value: string) =>
+  handleCommand({ type: 'mode', value: value as ChampionDataMode })
+const changeFilter = (type: 'region' | 'tier' | 'patch' | 'position', value: string) =>
+  type === 'position'
     ? handleCommand({ type, value: value as ChampionDataPosition })
     : handleCommand({ type, value })
-}
+onMounted(() => {
+  window.addEventListener('popstate', handlePopState)
+})
 onScopeDispose(() => {
   if (toastTimer) clearTimeout(toastTimer)
+  window.removeEventListener('popstate', handlePopState)
 })
 </script>

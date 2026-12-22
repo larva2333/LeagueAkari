@@ -16,7 +16,7 @@ import { createDefaultOngoingGamePanelPlayerCardTagSettings } from '@shared/shar
 import type { SavedInfo } from '@shared/shards/saved-player'
 import type { RankedStats } from '@shared/types/league-client/ranked'
 import type { SummonerInfo } from '@shared/types/league-client/summoner'
-import { removeSubsets } from '@shared/utils/team-up-calc'
+import { mergeOverlappingSets, removeSubsets } from '@shared/utils/team-up-calc'
 import {
   computedStruct,
   makeAutoObservable,
@@ -313,16 +313,19 @@ export class OngoingGameState {
     const participationGroups = Object.values(this.teamParticipantGroups)
     const inferredGroups = this.inferredPremadeTeams
 
-    const simplified = removeSubsets(
-      [...participationGroups, ...inferredGroups].filter((team) => team.length > 1),
-      (team) => team
-    )
-
-    for (const puuids of simplified) {
-      if (puuids.some((puuid) => teamIdentifierMap[puuid] !== teamIdentifierMap[puuids[0]])) {
-        continue
+    const sameTeamGroups = [...participationGroups, ...inferredGroups].filter((team) => {
+      if (team.length <= 1) {
+        return false
       }
 
+      const firstTeam = teamIdentifierMap[team[0]]
+      return firstTeam !== undefined && team.every((puuid) => teamIdentifierMap[puuid] === firstTeam)
+    })
+
+    const simplified = removeSubsets(sameTeamGroups, (team) => team)
+    const merged = mergeOverlappingSets(simplified) as string[][]
+
+    for (const puuids of merged) {
       const index = ++assignedTeamIndex
       for (const puuid of puuids) {
         premadeTeamMap[puuid] = index

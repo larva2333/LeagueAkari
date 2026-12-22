@@ -6,7 +6,7 @@
   >
     <StatisticValue :inline="inline" :label="t(`opgg.statistics.${pickRateMetric}.label`)">
       {{ (record.pickRate * 100).toFixed(2) }}%
-      <template #caption>
+      <template v-if="!hidePlayCount" #caption>
         {{ t('opgg.champion.times', { times: record.play.toLocaleString() }) }}
       </template>
     </StatisticValue>
@@ -36,9 +36,10 @@ import { useTranslation } from 'i18next-vue'
 
 import StatisticPopover from './StatisticPopover.vue'
 
-const { pickRateMetric = 'pickRate' } = defineProps<{
+const { pickRateMetric = 'pickRate', hidePlayCount = false } = defineProps<{
   record: OpggRecommendationStats
   inline?: boolean
+  hidePlayCount?: boolean
   pickRateMetric?: 'pickRate' | 'synergyPickRate'
 }>()
 

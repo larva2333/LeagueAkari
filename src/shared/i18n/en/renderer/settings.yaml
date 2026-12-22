@@ -281,6 +281,13 @@ settings:
           label: Average Kill Damage Efficiency
   multiWindow:
     title: Multi-Window
+    tabs:
+      secondary: Secondary
+      mayhem: Mayhem
+      lanMobile: Mobile
+      ongoingGame: Ongoing
+      cdTimer: CD Timer
+      voiceAssistant: Voice
     secondaryWindow:
       title: Secondary Window
       enabled:
@@ -351,14 +358,74 @@ settings:
   misc:
     title: Misc
     voiceAssistant:
-      title: Hero Voice Assistant (LolVoice)
-      launch:
-        label: Open Voice Assistant UI
-        description: Launch or bring up your original LolVoice.exe with its full UI, right-Alt push-to-talk, WeType IME integration, test mode, and replacement rules.
-        button: Open Voice Assistant
-      executablePath:
-        label: Executable Path
-        description: Defaults to C:\Users\lixia\cursor\lol-voice\LolVoice.exe
+      title: Hero Voice Assistant (Built-in)
+      enabled:
+        label: Enable built-in voice assistant
+        description: Runs completely inside League Akari without requiring any external executable. Uses WeType IME voice recognition with your replacement rules and sends to in-game chat or pastes back to desktop apps.
+      panel:
+        label: Floating overlay panel
+        description: Drag to snap into a compact edge bar. Right Shift toggles All Chat; F11 toggles panel visibility.
+        toggle: Show / Hide Panel
+        reset: Reset Position
+        resetDone: Panel position reset
+        repair: Repair & Restart
+        repairDone: Voice assistant repair and restart triggered
+        rebuild: Rebuild Overlay
+        rebuildDone: Voice overlay window rebuilt
+      status:
+        label: Runtime status
+        description: Administrator privileges are required to hook keys and send chat in-game. Switch Windows IME to WeType and match its voice hotkey below.
+        running: Listener Running
+        stopped: Stopped
+        admin: Administrator
+        standard: Standard
+      gameWindowOnly:
+        label: Game window only
+        description: Only activate push-to-talk while League of Legends or the overlay is focused.
+      sendAllChat:
+        label: Send to All Chat by default
+        description: Prefixes game chat messages with /all (also toggleable via Right Shift or overlay switch).
+      pushToTalkKey:
+        label: Push-to-talk key
+        description: Must match the voice shortcut configured in WeType (default ralt).
+      toggleAllChatKey:
+        label: All-chat toggle hotkey
+        description: Default Right Shift (rshift). Press to quickly toggle between All Chat and Team Chat when not typing in an input field.
+      panelHotkey:
+        label: Overlay toggle hotkey
+        description: Default F11 to show or hide the voice assistant overlay.
+      chatKey:
+        label: Chat key / All-chat key
+        description: Defaults to Enter / Shift+Enter, matching your in-game bindings.
+      voiceCommitWaitMs:
+        label: Commit wait timeout (ms)
+        description: Maximum time to wait for WeType to commit recognized text after releasing push-to-talk (400–5000).
+      gameWindowKeywords:
+        label: Game window keywords
+        description: Comma-separated keywords used to match the League of Legends window title.
+      replacements:
+        title: Text replacement rules
+        description: Matches longest source string first. No built-in voice commands are applied.
+        add: + Add
+        save: Save Rules
+        remove: Remove
+        empty: No replacement rules yet. Click + Add or import JSON.
+        sourcePlaceholder: Source text
+        targetPlaceholder: Replace with
+        jsonLabel: 'Batch JSON import: {"surrender":"/ff"}, [{"a":"A","b":"B"}], or [["A","B"]]'
+        importJson: Import JSON
+        exportJson: Export JSON
+        jsonEmpty: Paste JSON content first
+        jsonInvalid: Invalid JSON format
+        jsonImported: Imported {{count}} rules (click Save Rules to persist)
+        jsonExportEmpty: No rules to export
+        jsonExported: Exported {{count}} rules and copied to clipboard
+        saved: Saved {{count}} replacement rules
+      preview:
+        title: Preview replacement and chat sanitization
+        placeholder: Enter sample recognized text and press Enter
+        button: Preview
+        result: 'Replaced: {{replaced}} | Final: {{final}}'
     clientTopmostFocus:
       title: Client Topmost Auto-Focus
       enabled:

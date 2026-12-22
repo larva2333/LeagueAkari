@@ -1,5 +1,5 @@
 <template>
-  <div class="p-3" :class="{ 'grid grid-cols-2 gap-x-3': hasTwoColumns }">
+  <div class="px-2 py-1.5" :class="{ 'grid grid-cols-2 gap-x-2': hasTwoColumns }">
     <component
       :is="section.title === 'skillOrder' ? SkillOrderDisplay : RecommendationRow"
       v-for="(row, index) in rows"
@@ -7,7 +7,7 @@
       :rank="index + 1"
       v-bind="
         section.title === 'skillOrder'
-          ? { priority: abilities(row, 0), order: abilities(row, 1) }
+          ? { priority: abilities(row, 0), order: abilities(row, 1), championId }
           : {}
       "
     >
@@ -27,7 +27,15 @@
                   :champion-id="id"
                   @select="emit('champion', $event)"
                 />
-                <AugmentLabel v-else :augment-id="id" />
+                <AugmentLabel
+                  v-else
+                  :augment-id="id"
+                  :name-class="
+                    section.title === 'avoidAugments'
+                      ? 'font-medium text-rose-600 dark:text-rose-400'
+                      : undefined
+                  "
+                />
               </template>
             </div>
           </template>
@@ -89,7 +97,11 @@ import FilterLabel from '@secondary-window/components/query-filter/FilterLabel.v
 import { tierIcons } from '../filters/tiers'
 import { computed } from 'vue'
 
-const { section } = defineProps<{ section: DetailTable; rows: DetailCell[][] }>()
+const { section, championId } = defineProps<{
+  section: DetailTable
+  rows: DetailCell[][]
+  championId?: number
+}>()
 
 const emit = defineEmits<{ champion: [id: number] }>()
 
@@ -97,7 +109,7 @@ const { t } = useTranslation()
 const { getWinRateColor } = useWinRateTheme()
 const { getTierColors } = useTierTheme()
 
-const hasTwoColumns = computed(() => ['boots', 'items'].includes(section.title))
+const hasTwoColumns = computed(() => false)
 
 const abilities = (row: DetailCell[], index: number) => {
   const cell = row[index]

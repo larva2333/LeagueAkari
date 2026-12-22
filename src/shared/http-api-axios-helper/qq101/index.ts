@@ -159,6 +159,101 @@ export class Qq101HttpApiAxiosHelper {
     return this._get(`${MAYHEM_API_PATH}/fuwen_aram_hero_rank_v2`, { dtstatdate: date }, options)
   }
 
+  async getHexStationHeroRank(patch: string, options: Qq101RequestOptions = {}) {
+    return this._get(
+      `${MAYHEM_API_PATH}/hex_station_hero_rank`,
+      { version_id: patch, sort_metric: 1, sort_order: 2 },
+      options
+    )
+  }
+
+  async getHexStationAugmentRank(patch: string, options: Qq101RequestOptions = {}) {
+    return this._get(
+      `${MAYHEM_API_PATH}/hex_station_augment_rank`,
+      { version_id: patch, rarity: 0, sort_metric: 1, sort_order: 2 },
+      options
+    )
+  }
+
+  async getHexStationHeroAugments(
+    patch: string,
+    championId: number,
+    options: Qq101RequestOptions = {}
+  ) {
+    return this._get(
+      `${MAYHEM_API_PATH}/hex_hero_augment_performance`,
+      {
+        version_id: patch,
+        championid: championId,
+        city_id: 255,
+        stage: 255,
+        rarity: 255,
+        gain_filter: 255,
+        sort_metric: 1,
+        sort_order: 2
+      },
+      options
+    )
+  }
+
+  async getHexStationHeroShoesCore(
+    patch: string,
+    championId: number,
+    options: Qq101RequestOptions = {}
+  ) {
+    return this._get(
+      `${MAYHEM_API_PATH}/hex_station_hero_shoes_core`,
+      { version_id: patch, championid: championId },
+      options
+    )
+  }
+
+  async getHexStationHeroSummonerSkills(
+    patch: string,
+    championId: number,
+    options: Qq101RequestOptions = {}
+  ) {
+    return this._get(
+      `${MAYHEM_API_PATH}/hex_station_hero_summoner_skill`,
+      { version_id: patch, championid: championId },
+      options
+    )
+  }
+
+  async getHexStationHeroEquipPerf(
+    patch: string,
+    championId: number,
+    itemType: 0 | 1 = 0,
+    hideLowSample: 0 | 1 = 1,
+    options: Qq101RequestOptions = {}
+  ) {
+    return this._get(
+      `${MAYHEM_API_PATH}/hex_station_hero_equip_perf`,
+      {
+        version_id: patch,
+        championid: championId,
+        augmentid: 255,
+        item_type: itemType,
+        hide_low_sample: hideLowSample,
+        sort_metric: 1,
+        sort_order: 2
+      },
+      options
+    )
+  }
+
+  async getHexStationHeroFateWeapons(
+    patch: string,
+    championId: number,
+    options: Qq101RequestOptions = {}
+  ) {
+    return this._get(
+      `${MAYHEM_API_PATH}/hex_hero_weapon_of_destiny`,
+      { version_id: patch, championid: championId },
+      options
+    )
+  }
+
   async getAramChampions(date: string, options: Qq101RequestOptions = {}) {
     return this._get(`${MAYHEM_API_PATH}/aram_hero_overview`, { dtstatdate: date }, options)
   }

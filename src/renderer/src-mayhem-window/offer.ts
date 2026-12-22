@@ -168,7 +168,12 @@ export function scoreOffer(
       row?.source === 'aramhex' && row.winRate != null
         ? baselines.get(band)
         : details?.champion.stats.winRate
-    const delta = winRate != null && baseline != null ? (winRate - baseline) * 100 : null
+    const delta =
+      row?.source === 'qq101' && row.lift != null
+        ? row.lift
+        : winRate != null && baseline != null
+          ? (winRate - baseline) * 100
+          : null
     const combo = synergy(id, selection.ids, details)
     // Shrink noisy estimates towards the champion baseline. Stage effects are
     // differences within ARAMKit's own all-player cohort, never raw band rates.
@@ -182,13 +187,15 @@ export function scoreOffer(
       rarity && row?.winRate != null
         ? rows.filter(
             (other) =>
+              other.source === row.source &&
               other.band === band &&
               other.winRate != null &&
               rarities.get(other.augmentId) === rarity
           )
         : []
     // All-player fallback rows are only a subset when a bracket is available.
-    const incompletePool = band === null && rows.some((entry) => entry.band !== null)
+    const incompletePool =
+      row?.source !== 'qq101' && band === null && rows.some((entry) => entry.band !== null)
     const rank =
       !incompletePool && peers.length > 1 && winRate != null
         ? 1 + peers.filter((entry) => (entry.winRate ?? 0) > winRate).length

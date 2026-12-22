@@ -4,6 +4,13 @@ import {
   parseQq101ClassicLanes,
   parseQq101ClassicTierList,
   parseQq101Durations,
+  parseQq101HexStationAugmentRank,
+  parseQq101HexStationHeroAugments,
+  parseQq101HexStationHeroEquipPerf,
+  parseQq101HexStationHeroFateWeapons,
+  parseQq101HexStationHeroRank,
+  parseQq101HexStationHeroShoesCore,
+  parseQq101HexStationHeroSummonerSkills,
   parseQq101JungleRoutes,
   parseQq101Matchups,
   parseQq101MayhemAugments,
@@ -189,6 +196,91 @@ export class Qq101DataSource {
     })
 
     return parseQq101MayhemChampions(response.data, date)
+  }
+
+  async getHexStationHeroRank(patch: string, options: Qq101RequestOptions = {}) {
+    const response = await this._queue.add(() => this._http.getHexStationHeroRank(patch, options), {
+      signal: options.signal
+    })
+
+    return parseQq101HexStationHeroRank(response.data)
+  }
+
+  async getHexStationAugmentRank(patch: string, options: Qq101RequestOptions = {}) {
+    const response = await this._queue.add(
+      () => this._http.getHexStationAugmentRank(patch, options),
+      { signal: options.signal }
+    )
+
+    return parseQq101HexStationAugmentRank(response.data)
+  }
+
+  async getHexStationHeroAugments(
+    patch: string,
+    championId: number,
+    options: Qq101RequestOptions = {}
+  ) {
+    const response = await this._queue.add(
+      () => this._http.getHexStationHeroAugments(patch, championId, options),
+      { signal: options.signal }
+    )
+
+    return parseQq101HexStationHeroAugments(response.data, championId)
+  }
+
+  async getHexStationHeroShoesCore(
+    patch: string,
+    championId: number,
+    options: Qq101RequestOptions = {}
+  ) {
+    const response = await this._queue.add(
+      () => this._http.getHexStationHeroShoesCore(patch, championId, options),
+      { signal: options.signal }
+    )
+
+    return parseQq101HexStationHeroShoesCore(response.data)
+  }
+
+  async getHexStationHeroSummonerSkills(
+    patch: string,
+    championId: number,
+    options: Qq101RequestOptions = {}
+  ) {
+    const response = await this._queue.add(
+      () => this._http.getHexStationHeroSummonerSkills(patch, championId, options),
+      { signal: options.signal }
+    )
+
+    return parseQq101HexStationHeroSummonerSkills(response.data)
+  }
+
+  async getHexStationHeroEquipPerf(
+    patch: string,
+    championId: number,
+    itemType: 0 | 1 = 0,
+    hideLowSample: 0 | 1 = 1,
+    options: Qq101RequestOptions = {}
+  ) {
+    const response = await this._queue.add(
+      () =>
+        this._http.getHexStationHeroEquipPerf(patch, championId, itemType, hideLowSample, options),
+      { signal: options.signal }
+    )
+
+    return parseQq101HexStationHeroEquipPerf(response.data)
+  }
+
+  async getHexStationHeroFateWeapons(
+    patch: string,
+    championId: number,
+    options: Qq101RequestOptions = {}
+  ) {
+    const response = await this._queue.add(
+      () => this._http.getHexStationHeroFateWeapons(patch, championId, options),
+      { signal: options.signal }
+    )
+
+    return parseQq101HexStationHeroFateWeapons(response.data)
   }
 
   async getAramChampions(date: string, options: Qq101RequestOptions = {}) {

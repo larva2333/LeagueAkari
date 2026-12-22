@@ -28,6 +28,7 @@ import { useMessage } from 'naive-ui'
 import { computed, ref } from 'vue'
 
 import ChampionBench from './ChampionBench.vue'
+import { parseGradeTier } from './grade-tier'
 import type { MayhemChampionStats } from './mayhem/useQq101MayhemStats'
 import type { BenchChampionOption, ChampionRankSource } from './types'
 import { useChampionBenchRanks } from './useChampionBenchRanks'
@@ -148,8 +149,32 @@ const currentOption = computed(() =>
   currentChampionId.value ? toOption(currentChampionId.value) : undefined
 )
 
+const compareByPerformance = (a: BenchChampionOption, b: BenchChampionOption) => {
+  const tierA = parseGradeTier(a.grade) ?? Number.MAX_SAFE_INTEGER
+  const tierB = parseGradeTier(b.grade) ?? Number.MAX_SAFE_INTEGER
+  if (tierA !== tierB) {
+    return tierA - tierB
+  }
+
+  const winRateA = a.winRate ?? -1
+  const winRateB = b.winRate ?? -1
+  if (winRateA !== winRateB) {
+    return winRateB - winRateA
+  }
+
+  const rankA = a.rank ?? Number.MAX_SAFE_INTEGER
+  const rankB = b.rank ?? Number.MAX_SAFE_INTEGER
+  if (rankA !== rankB) {
+    return rankA - rankB
+  }
+
+  return a.championId - b.championId
+}
+
 const personalIds = computed(() => (pendingCardPick.value ? subset.value : []))
-const personalChampions = computed(() => personalIds.value.map(toOption))
+const personalChampions = computed(() =>
+  personalIds.value.map(toOption).toSorted(compareByPerformance)
+)
 
 const champions = computed(() => {
   const bench = session.value?.benchChampions ?? []
@@ -157,6 +182,7 @@ const champions = computed(() => {
   return bench
     .filter(({ championId }) => !personalIds.value.includes(championId))
     .map(({ championId }) => toOption(championId))
+    .toSorted(compareByPerformance)
 })
 
 const handleSelect = async (championId: number, complete: boolean) => {

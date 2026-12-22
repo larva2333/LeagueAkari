@@ -15,6 +15,9 @@ qq101:
     synergies: Best partners
   board: Ranking
   showAllBestChampions: Show all recommended champions
+  region: Region
+  regions:
+    cn: CN
   tier: Rank
   patch: Patch
   position: Position
@@ -102,16 +105,20 @@ qq101:
     durations: 'Game duration'
     jungle: 'Jungle routes'
     augments: 'Champion augments'
+    recommendedAugments: 'Top augments'
+    avoidAugments: 'Avoid augments'
     starting: 'Starting items'
     boots: 'Boots'
     core: 'Core items'
-    items: 'Items'
+    fateWeapons: 'Fate weapons'
+    items: 'Completed items'
     builds: 'Full builds'
     favorable: 'Favorable matchups'
     unfavorable: 'Unfavorable matchups'
     champion: 'Champion'
     augment: 'Augment'
     grade: 'Rating'
+    lift: 'Win rate gain'
     pickRate: 'Pick rate'
     winRate: 'Win rate'
     banRate: 'Ban rate'

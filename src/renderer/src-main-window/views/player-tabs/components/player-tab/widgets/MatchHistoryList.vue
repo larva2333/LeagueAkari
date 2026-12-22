@@ -52,6 +52,10 @@
           :hide-privacy="as.settings.streamerMode"
           :replay-state="page.replayMetadata[g.gameId]"
           :can-dry-run-ongoing-game="canDryRunOngoingGame"
+          :premade-info="premadeMap[g.gameId]"
+          :premade-loading="premadeLoading[g.gameId]"
+          :can-infer-premade="canInferPremade(g)"
+          @infer-premade="inferPremadeForGame"
         />
       </div>
     </template>
@@ -86,6 +90,7 @@ import { usePlayerTabsStore } from '@main-window/shards/player-tabs/store'
 import { usePlayerTab } from '../context'
 import { useMatchHistory } from '../data/match-history'
 import { useMatchHistoryFilters } from '../data/match-history-filters'
+import { useMatchHistoryPremadeRecords } from '../data/premade-records'
 import { MatchHistoryCard, type MatchHistoryCardOptimizationMode } from './match-history-card'
 
 const as = useAppCommonStore()
@@ -97,7 +102,8 @@ const router = useRouter()
 
 const { t } = useTranslation()
 
-const { puuid, events, isCrossRegion, navigateToSummonerByPuuid, previewGame } = usePlayerTab()
+const { puuid, events, isCrossRegion, sgpServerId, navigateToSummonerByPuuid, previewGame } =
+  usePlayerTab()
 const {
   page,
   isLoading,
@@ -109,6 +115,16 @@ const {
 } = useMatchHistory()
 
 const { rootHasCombinator, clearPredicate } = useMatchHistoryFilters()
+
+const { premadeMap, premadeLoading, inferPremadeForGame } = useMatchHistoryPremadeRecords({
+  games: computed(() => page.value?.games ?? []),
+  isCrossRegion,
+  sgpServerId
+})
+
+const canInferPremade = (game: LcuOrSgpGameSummary) => {
+  return premadeMap.value[game.gameId]?.source !== 'official'
+}
 
 const matchCardOptimizationMode: MatchHistoryCardOptimizationMode = 'once'
 

@@ -2,6 +2,11 @@ import type { LcuOrSgpGameDetails, LcuOrSgpGameSummary } from '@shared/data-adap
 import type { DraftOptions } from '@shared/shards/ongoing-game'
 import type { ReplayDownloadProgress } from '@shared/types/league-client/replays'
 
+export type MatchCardPremadeInfo = {
+  source: 'official' | 'inferred'
+  groups: string[][]
+}
+
 export type MatchCardProps = {
   summary: LcuOrSgpGameSummary
   details?: LcuOrSgpGameDetails | null
@@ -10,6 +15,9 @@ export type MatchCardProps = {
   loadingDetails?: boolean
   replayState?: ReplayDownloadProgress | null
   canDryRunOngoingGame?: boolean
+  premadeInfo?: MatchCardPremadeInfo | null
+  premadeLoading?: boolean
+  canInferPremade?: boolean
 }
 
 export type MatchCardEmits = {
@@ -18,6 +26,7 @@ export type MatchCardEmits = {
   watchReplay: [gameId: number]
   navigateToSummonerByPuuid: [puuid: string, setCurrent?: boolean]
   dryRunOngoingGame: [draft: DraftOptions]
+  inferPremade: [summary: LcuOrSgpGameSummary]
 }
 
 export type MatchCardExpose = {

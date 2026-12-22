@@ -2,6 +2,9 @@ import type {
   AllTaggedPlayerQueryDto,
   EncounteredGame,
   EncounteredGameQueryDto,
+  GamePremadeQueryDto,
+  GamePremadeRecordDto,
+  GamePremadeSaveDto,
   PlayerTagDto,
   SavedPlayerQueryDto,
   UpdateTagDto
@@ -35,6 +38,14 @@ export class SavedPlayerRendererApi {
 
   deleteEncounteredGame(recordId: number) {
     return this._context.ipc.call(SAVED_PLAYER_MAIN_NAMESPACE, 'deleteEncounteredGame', recordId)
+  }
+
+  saveGamePremadeRecord(dto: GamePremadeSaveDto): Promise<GamePremadeRecordDto | null> {
+    return this._context.ipc.call(SAVED_PLAYER_MAIN_NAMESPACE, 'saveGamePremadeRecord', dto)
+  }
+
+  queryGamePremadeRecords(dto: GamePremadeQueryDto): Promise<GamePremadeRecordDto[]> {
+    return this._context.ipc.call(SAVED_PLAYER_MAIN_NAMESPACE, 'queryGamePremadeRecords', dto)
   }
 
   updatePlayerTag<T extends UpdateTagDto>(dto: T) {

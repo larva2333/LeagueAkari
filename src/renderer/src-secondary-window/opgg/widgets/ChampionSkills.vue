@@ -18,9 +18,10 @@
         :rank="i + 1"
         :priority="m.skills"
         :order="m.orders[0] ?? []"
+        :champion-id="championId ?? undefined"
       >
         <template #metrics>
-          <RecommendationStats :record="m" inline />
+          <RecommendationStats :record="m" inline hide-play-count />
         </template>
       </SkillOrderDisplay>
     </div>
@@ -37,7 +38,7 @@ import { useOpggPage } from '../context'
 import ExpandButton from '@secondary-window/components/champion-statistics/ExpandButton.vue'
 import RecommendationStats from './RecommendationStats.vue'
 
-const { build } = useOpggPage()
+const { championId, build } = useOpggPage()
 const { t } = useTranslation()
 
 const isSkillMasteriesExpanded = ref(false)

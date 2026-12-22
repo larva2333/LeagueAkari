@@ -6,10 +6,22 @@ tray:
   restartAndApplyUpdate: Restart & Apply New Build
   pendingUpdateTitle: New Local Build Ready
   pendingUpdateBody: Click to replace and restart (keeps current privileges)
+  pendingUpdateAction: Update & Restart
+  pendingUpdateDismiss: Later
   pendingUpdateTooltip: League Akari (New build ready, right-click to restart)
   restartAsAdmin: Restart as Administrator
   restartAsAdminActive: Restart as Administrator (Active)
   restoreClientWindow: Restore Client Window Position
+  voiceAssistant:
+    title: Voice Overlay
+    togglePanel: Show / Hide Overlay
+    switchAllChat: Switch to All Chat
+    switchTeamChat: Switch to Team Chat
+    settings: Settings
+    hidePanel: Hide Overlay
+    repair: Repair & Restart Listener
+    rebuildPanel: Rebuild Overlay Window
+    resetPosition: Reset Overlay Position
   clientOffscreenTitle: League Client Window Is Offscreen
   clientOffscreenBody: Click to recenter the League client window on screen
   secondaryWindow: Secondary Window

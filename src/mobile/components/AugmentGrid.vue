@@ -29,7 +29,7 @@
       @click="$emit('inspect', [augment])"
     >
       <span class="ranked-icon"
-        ><MobileIcon :resource="augment" :token="token" /><span class="rank-badge">{{
+        ><MobileIcon :resource="augment" /><span class="rank-badge">{{
           augment.rank
         }}</span></span
       >
@@ -46,7 +46,7 @@ import { computed, ref, watch } from 'vue'
 
 import MobileIcon from './MobileIcon.vue'
 
-const props = defineProps<{ augments: MobileAugment[]; token: string }>()
+const props = defineProps<{ augments: MobileAugment[] }>()
 defineEmits<{ inspect: [resources: MobileResource[]] }>()
 const { t } = useTranslation()
 const rarity = ref('all')

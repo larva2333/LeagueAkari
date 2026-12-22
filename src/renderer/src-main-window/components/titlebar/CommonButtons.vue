@@ -60,9 +60,25 @@
     <!-- voice assistant -->
     <NTooltip v-if="as.isWindows" :z-index="TITLE_BAR_TOOLTIP_Z_INDEX">
       <template #trigger>
-        <div class="common-button-outer" @click="handleLaunchVoiceAssistant">
+        <div class="common-button-outer" @click="handleToggleVoiceAssistant">
           <div class="common-button-inner">
-            <NIcon><MicOutline /></NIcon>
+            <NIcon>
+              <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="2.5" width="8" height="11.5" rx="4" fill="currentColor" />
+                <path
+                  d="M4.5 10.75C4.5 14.9 7.86 18.25 12 18.25C16.14 18.25 19.5 14.9 19.5 10.75"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M12 18.25V21M8 21H16"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </NIcon>
           </div>
         </div>
       </template>
@@ -116,16 +132,15 @@ import { LEAGUE_AKARI_GITHUB } from '@shared/constants/common'
 import ThemePicker from '@main-window/components/theme-picker/ThemePicker.vue'
 import { Notification } from '@vicons/carbon'
 import { Window24Filled } from '@vicons/fluent'
-import { ColorPaletteOutline, LogoGithub, MicOutline } from '@vicons/ionicons5'
+import { ColorPaletteOutline, LogoGithub } from '@vicons/ionicons5'
 import { useTranslation } from 'i18next-vue'
-import { NBadge, NButton, NIcon, NPopover, NTooltip, useMessage } from 'naive-ui'
+import { NBadge, NButton, NIcon, NPopover, NTooltip } from 'naive-ui'
 import { computed, ref } from 'vue'
 
 import { SimpleNotificationsRenderer } from '@main-window/shards/simple-notifications'
 import { useSimpleNotificationsStore } from '@main-window/shards/simple-notifications/store'
 
 const { t } = useTranslation()
-const message = useMessage()
 
 const as = useAppCommonStore()
 const mws = useMainWindowStore()
@@ -138,11 +153,8 @@ const va = useInstance(VoiceAssistantRenderer)
 
 const TITLE_BAR_TOOLTIP_Z_INDEX = 75000
 
-const handleLaunchVoiceAssistant = async () => {
-  const result = await va.launchExternal()
-  if (!result.ok && result.error) {
-    message.warning(result.error)
-  }
+const handleToggleVoiceAssistant = () => {
+  void va.togglePanel()
 }
 
 const handleShowSecondaryWindow = () => {

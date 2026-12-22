@@ -224,6 +224,8 @@ opgg:
     runes: 符文配法
     abilityBuild: 技能点法
     skillEvolution: '{{level}} 级：升级 R，进化 {{skill}}'
+    skillMaxFirst: 主
+    skillMaxSecond: 辅
     runesFooter: 应用时会创建或替换客户端符文页。
     starterItemText: 初始装备
     prismItemText: 棱彩阶装备
@@ -240,7 +242,7 @@ opgg:
       default: 默认
       performance: 强度
       popular: 欢迎度
-    showAdvancedStats: 显示进阶数据
+    showAdvancedStats: 进阶数据
     synergies: 搭配
     balance:
       title: 平衡性调整

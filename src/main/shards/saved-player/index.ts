@@ -3,6 +3,9 @@ import {
   ENCOUNTERED_GAME_QUERY_DEFAULT_PAGE_SIZE,
   type EncounteredGameQueryDto,
   type EncounteredGameSaveDto,
+  type GamePremadeQueryDto,
+  type GamePremadeRecordDto,
+  type GamePremadeSaveDto,
   type OrderByDto,
   type PaginationDto,
   type QueryAllSavedPlayersDto,
@@ -12,7 +15,7 @@ import {
   type WithEncounteredGamesQueryDto,
   normalizeSavedPlayerTagPhrases
 } from '@shared/shards/saved-player'
-import { Equal, FindOptionsOrder, FindOptionsWhere, IsNull, Not } from 'typeorm'
+import { Equal, FindOptionsOrder, FindOptionsWhere, In, IsNull, Not } from 'typeorm'
 
 import { AkariIpcMain } from '../ipc'
 import { MobxUtilsMain } from '../mobx-utils'
@@ -20,6 +23,7 @@ import { SettingFactoryMain } from '../setting-factory'
 import { SetterSettingService } from '../setting-factory/setter-setting-service'
 import { StorageMain } from '../storage'
 import { EncounteredGame } from '../storage/entities/EncounteredGame'
+import { GamePremadeRecord } from '../storage/entities/GamePremadeRecord'
 import { SavedPlayer } from '../storage/entities/SavedPlayers'
 import { SAVED_PLAYER_MAIN_NAMESPACE, SavedPlayerMainContext } from './context'
 import { SavedPlayerIpcHandlers } from './ipc-handlers'
@@ -311,5 +315,93 @@ export class SavedPlayerMain implements IAkariShardInitDispose {
     newPlayer.region = dto.region
 
     return this.storage.dataSource.manager.save(newPlayer)
+  }
+
+  async saveGamePremadeRecord(dto: GamePremadeSaveDto): Promise<GamePremadeRecordDto | null> {
+    if (!dto.gameId || !dto.region) {
+      return null
+    }
+
+    const normalizedGroups = dto.groups
+      .map((group) => Array.from(new Set(group.filter(Boolean))))
+      .filter((group) => group.length > 1)
+
+    if (normalizedGroups.length === 0 && dto.source !== 'official') {
+      return null
+    }
+
+    const existing = await this.storage.dataSource.manager.findOneBy(GamePremadeRecord, {
+      gameId: Equal(dto.gameId),
+      region: Equal(dto.region),
+      rsoPlatformId: Equal(dto.rsoPlatformId)
+    })
+
+    // Never downgrade an official record with an inferred one.
+    if (existing && existing.source === 'official' && dto.source !== 'official') {
+      return this._toGamePremadeRecordDto(existing)
+    }
+
+    const record = existing ?? new GamePremadeRecord()
+    record.gameId = dto.gameId
+    record.region = dto.region
+    record.rsoPlatformId = dto.rsoPlatformId
+    record.source = dto.source
+    record.groupsJson = JSON.stringify(normalizedGroups)
+    record.updateAt = new Date()
+
+    const saved = await this.storage.dataSource.manager.save(record)
+    return this._toGamePremadeRecordDto(saved)
+  }
+
+  async queryGamePremadeRecords(query: GamePremadeQueryDto): Promise<GamePremadeRecordDto[]> {
+    const gameIds = Array.from(
+      new Set(query.gameIds.filter((id) => typeof id === 'number' && Number.isFinite(id) && id > 0))
+    )
+
+    if (gameIds.length === 0) {
+      return []
+    }
+
+    const whereClause: FindOptionsWhere<GamePremadeRecord> = {
+      gameId: In(gameIds)
+    }
+
+    if (query.region) {
+      whereClause.region = Equal(query.region)
+    }
+
+    if (query.rsoPlatformId) {
+      whereClause.rsoPlatformId = Equal(query.rsoPlatformId)
+    }
+
+    const records = await this.storage.dataSource.manager.find(GamePremadeRecord, {
+      where: whereClause
+    })
+
+    return records.map((record) => this._toGamePremadeRecordDto(record))
+  }
+
+  private _toGamePremadeRecordDto(record: GamePremadeRecord): GamePremadeRecordDto {
+    let groups: string[][] = []
+    try {
+      const parsed = JSON.parse(record.groupsJson)
+      if (Array.isArray(parsed)) {
+        groups = parsed.filter(
+          (item): item is string[] =>
+            Array.isArray(item) && item.every((puuid) => typeof puuid === 'string')
+        )
+      }
+    } catch {
+      groups = []
+    }
+
+    return {
+      gameId: record.gameId,
+      region: record.region,
+      rsoPlatformId: record.rsoPlatformId,
+      source: record.source === 'official' ? 'official' : 'inferred',
+      groups,
+      updateAt: record.updateAt
+    }
   }
 }

@@ -4,6 +4,11 @@ import {
   parseQq101AramChampions,
   parseQq101ClassicLanes,
   parseQq101ClassicTierList,
+  parseQq101HexStationAugmentRank,
+  parseQq101HexStationHeroAugments,
+  parseQq101HexStationHeroFateWeapons,
+  parseQq101HexStationHeroShoesCore,
+  parseQq101HexStationHeroSummonerSkills,
   parseQq101JungleRoutes,
   parseQq101Matchups,
   parseQq101MayhemAugments,
@@ -307,5 +312,127 @@ describe('QQ101 protocol sentinel values', () => {
       dailyAverageSurge: null
     })
     expect(result).not.toHaveProperty('unused')
+  })
+
+  it('parses hex_station augment ranks and hero augments without confusing sample count for pickRate', () => {
+    const global = parseQq101HexStationAugmentRank(
+      envelope({
+        dtstatdate: '20261220',
+        datadetails: [
+          '1_1134_3_8.22_57.9_8.39_1.47_7939011_31',
+          '2_1095_3_6.51_58.26_6.89_0.19_1042212_21',
+          '3_3173_-1_4.42_55.82_6.04_0.09_508151_166',
+          '15_0_-1_2.91_53.36_3.33_1.53_8267548_173'
+        ].join('#')
+      })
+    )
+    expect(global.augments.map((row) => row.augmentId)).toEqual([1134, 1095, 3173])
+    expect(global.augments[0]).toMatchObject({
+      augmentId: 1134,
+      augmentTier: 3,
+      winRate: 0.579,
+      pickRate: 0.0147,
+      winRank: 2,
+      pickRank: 1
+    })
+    expect(global.augments[1]).toMatchObject({
+      augmentId: 1095,
+      winRank: 1,
+      pickRank: 2
+    })
+    expect(global.augments[2]).toMatchObject({
+      augmentId: 3173,
+      augmentTier: null
+    })
+
+    const hero = parseQq101HexStationHeroAugments(
+      envelope({
+        dtstatdate: '20261220',
+        data_details: [
+          '1_3048_3_1_327268_71.8_12.95_12.8_13.11_S',
+          '2_0_-1_1_102641_62.48_3.63_3.34_3.93_S',
+          '3_3078_2_1_1351758_66.66_7.82_7.74_7.9_S'
+        ].join('#')
+      }),
+      157
+    )
+    expect(hero).toEqual([
+      {
+        rank: 1,
+        championId: 157,
+        augmentId: 3048,
+        quality: 'kPrismatic',
+        pickRate: null,
+        winRate: 0.718,
+        sample: 327268,
+        lift: 12.95,
+        reliable: 12.8,
+        upper: 13.11,
+        grade: 'S'
+      },
+      {
+        rank: 2,
+        championId: 157,
+        augmentId: 3078,
+        quality: 'kGold',
+        pickRate: null,
+        winRate: 0.6666,
+        sample: 1351758,
+        lift: 7.82,
+        reliable: 7.74,
+        upper: 7.9,
+        grade: 'S'
+      }
+    ])
+  })
+
+  it('filters hex_station shoes/core, fate weapons, and summoner spells by 101 thresholds', () => {
+    const shoesCore = parseQq101HexStationHeroShoesCore(
+      envelope({
+        dtstatdate: '20261220',
+        shoes_details: [
+          '3006_1_58.45_-0.44_49.24_3095301',
+          '3008_3_62.06_3.16_8.45_530854',
+          '3009_5_60.21_1.31_0.16_9901'
+        ].join('#'),
+        triple_details: [
+          '3032,6333,123430_1_65.69_6.8_10.75_675645',
+          '3153,6333,123430_2_62.86_3.96_6.52_410133'
+        ].join('#')
+      })
+    )
+    expect(shoesCore.boots.map((row) => [row.rank, row.itemIds[0]])).toEqual([
+      [1, 3008],
+      [2, 3006]
+    ])
+    expect(shoesCore.core.map((row) => row.itemIds)).toEqual([
+      [3032, 6333, 123430],
+      [3153, 6333, 123430]
+    ])
+
+    const fateWeapons = parseQq101HexStationHeroFateWeapons(
+      envelope({
+        data_details: [
+          '1_3032_91104_56123_61.6_18.42',
+          '2_3153_186386_114012_61.17_37.69',
+          '5_3302_1464_868_59.29_0.3'
+        ].join('#')
+      })
+    )
+    expect(fateWeapons.map((row) => row.itemIds[0])).toEqual([3153, 3032])
+
+    const spells = parseQq101HexStationHeroSummonerSkills(
+      envelope({
+        datadetails: [
+          '1,21_1_83.33_24.44_0.0_6',
+          '4,32_6_59.08_0.19_93.13_5854345',
+          '4,14_9_56.2_-2.69_4.12_258000'
+        ].join('#')
+      })
+    )
+    expect(spells.map((row) => [row.rank, row.summonerSpellIds])).toEqual([
+      [1, [4, 32]],
+      [2, [4, 14]]
+    ])
   })
 })

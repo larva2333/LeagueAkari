@@ -127,4 +127,38 @@ describe('Mayhem three-card recommendations', () => {
       source: 'opgg'
     })
   })
+
+  it('prefers QQ101 hex_station winRate, sample, and lift over fallback sources', () => {
+    const qq101 = {
+      championId: 157,
+      date: '20261220',
+      augments: [
+        {
+          augmentId: 3048,
+          championId: 157,
+          grade: 'S',
+          pickRate: null,
+          winRate: 0.718,
+          sample: 327268,
+          lift: 12.95
+        }
+      ]
+    } as Qq101MayhemDetails
+
+    const rows = createMayhemAugmentRecommendations(
+      157,
+      [sample(3048, 6000, 10000)],
+      qq101
+    )
+    expect(rows[0]).toMatchObject({
+      augmentId: 3048,
+      winRate: 0.718,
+      games: 327268,
+      lift: 12.95,
+      rating: 'S',
+      source: 'qq101',
+      lowSample: false,
+      band: null
+    })
+  })
 })

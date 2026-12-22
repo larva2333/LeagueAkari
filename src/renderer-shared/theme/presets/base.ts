@@ -19,6 +19,7 @@ export const baseOverrides: GlobalThemeOverrides = {
     avatarSize: '20px'
   },
   Popover: { fontSize: '12px' },
+  Tooltip: { space: '16px', spaceArrow: '20px' },
   Menu: { padding: '1px' },
   Checkbox: { fontSizeSmall: '13px' },
   Scrollbar: { width: '6px' }

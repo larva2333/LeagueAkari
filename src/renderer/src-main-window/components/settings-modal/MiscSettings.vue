@@ -80,7 +80,6 @@
           />
         </SettingsRow>
       </SettingsSection>
-      <VoiceAssistantSettings v-if="as.isWindows" />
     </div>
   </NScrollbar>
 </template>
@@ -99,8 +98,6 @@ import { useRespawnTimerStore } from '@renderer-shared/shards/respawn-timer/stor
 import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
 import { useWindowManagerStore } from '@renderer-shared/shards/window-manager/store'
 import { useTranslation } from 'i18next-vue'
-
-import VoiceAssistantSettings from './VoiceAssistantSettings.vue'
 import { NCollapseTransition, NScrollbar, NSwitch } from 'naive-ui'
 
 import { MISC_SETTINGS_NAVIGATION_STEP_KEY, type MiscSettingsNavigationPayload } from './navigation'
