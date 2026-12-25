@@ -15,15 +15,7 @@
           <!-- champion icon -->
           <div class="flex w-17.5 shrink-0 items-center">
             <div class="relative -left-0.5 size-11">
-              <ChampionIcon
-                :champion-id="participant.championId"
-                class="box-border size-11 rounded-lg border-2 border-solid"
-                :class="{
-                  'border-la-match-card-win-border/80': winStyleType === 'win',
-                  'border-la-match-card-loss-border/80': winStyleType === 'loss',
-                  'border-la-line/80': winStyleType === 'neutral'
-                }"
-              />
+              <ChampionIcon :champion-id="participant.championId" class="box-border size-11" />
 
               <!-- top1 头顶上方的皇冠 -->
               <div
@@ -37,7 +29,7 @@
 
               <!-- position -->
               <div
-                v-if="participant.position"
+                v-if="participant.position && !selfMatchBadge"
                 class="absolute right-0 bottom-0 rounded-sm bg-black/60 p-0.5 dark:bg-black/80"
               >
                 <PositionIcon
@@ -46,14 +38,14 @@
                 />
               </div>
 
-              <!-- MVP / SVP badge centered and flush with bottom of avatar -->
+              <!-- MVP / SVP badge at bottom-right of avatar -->
               <span
                 v-if="selfMatchBadge"
-                class="pointer-events-none absolute bottom-0 left-1/2 z-10 box-border inline-flex h-3.5 -translate-x-1/2 items-center justify-center rounded-t-xs rounded-b-sm border border-solid px-1 font-[Arial,Helvetica,sans-serif] text-[10px] leading-none font-black tracking-wide whitespace-nowrap"
+                class="pointer-events-none absolute right-0 bottom-0 z-10 box-border inline-flex items-center justify-center rounded-tl-xs border-0 px-0.5 py-px font-[Arial,Helvetica,sans-serif] text-[10px] leading-none font-black tracking-normal whitespace-nowrap"
                 :class="
                   selfMatchBadge === 'mvp'
-                    ? 'border-transparent bg-yellow-300 text-zinc-950 shadow-[0_0_6px_rgba(253,224,71,0.5)]'
-                    : 'border-black/15 bg-white text-zinc-950 shadow-xs'
+                    ? 'bg-yellow-300 text-zinc-950 shadow-[0_0_6px_rgba(253,224,71,0.5)]'
+                    : 'bg-white text-zinc-950 shadow-xs'
                 "
               >
                 {{ selfMatchBadge.toUpperCase() }}
@@ -225,7 +217,7 @@
           </div>
 
           <!-- tags line -->
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 pl-1">
             <ManyTags />
           </div>
         </div>
@@ -274,7 +266,10 @@
             <ChampionIcon :champion-id="player.championId" class="size-4 shrink-0 rounded" />
 
             <!-- maybe a bot player -->
-            <NIcon class="text-la-fg/80 shrink-0" v-if="!player.puuid || player.puuid === EMPTY_PUUID">
+            <NIcon
+              class="text-la-fg/80 shrink-0"
+              v-if="!player.puuid || player.puuid === EMPTY_PUUID"
+            >
               <Robot />
             </NIcon>
 
@@ -362,7 +357,10 @@
             <!-- player champion avatar -->
             <ChampionIcon :champion-id="player.championId" class="size-4 shrink-0 rounded" />
 
-            <NIcon class="text-la-fg/80 shrink-0" v-if="!player.puuid || player.puuid === EMPTY_PUUID">
+            <NIcon
+              class="text-la-fg/80 shrink-0"
+              v-if="!player.puuid || player.puuid === EMPTY_PUUID"
+            >
               <Robot />
             </NIcon>
 

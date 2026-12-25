@@ -32,15 +32,15 @@
           "
         >
           <!-- 头像 + MVP/SVP -->
-          <div class="flex w-9 shrink-0 flex-col items-center">
+          <div class="relative size-9 shrink-0">
             <ChampionIcon :champion-id="participant.championId" class="size-9! rounded-xs" />
             <span
               v-if="matchBadges[participant.puuid]"
-              class="mt-0.5 box-border inline-flex h-3.5 items-center justify-center rounded-xs border border-solid px-1 font-[Arial,Helvetica,sans-serif] text-[10px] leading-none font-black tracking-wide"
+              class="pointer-events-none absolute right-0 bottom-0 z-10 box-border inline-flex items-center justify-center rounded-tl-xs border-0 px-0.5 py-px font-[Arial,Helvetica,sans-serif] text-[10px] leading-none font-black tracking-normal"
               :class="
                 matchBadges[participant.puuid] === 'mvp'
-                  ? 'border-transparent bg-yellow-300 text-zinc-950 shadow-[0_0_6px_rgba(253,224,71,0.5)]'
-                  : 'border-black/15 bg-white text-zinc-950 shadow-xs'
+                  ? 'bg-yellow-300 text-zinc-950 shadow-[0_0_6px_rgba(253,224,71,0.5)]'
+                  : 'bg-white text-zinc-950 shadow-xs'
               "
             >
               {{ matchBadges[participant.puuid].toUpperCase() }}

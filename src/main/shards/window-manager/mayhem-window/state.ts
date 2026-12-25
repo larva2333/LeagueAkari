@@ -26,6 +26,7 @@ export class MayhemWindowState {
   ocrAvailable = true
   titles: string[] = []
   shopOpen = false
+  tabOpen = false
   owned: number[] = []
   clicked = -1
 

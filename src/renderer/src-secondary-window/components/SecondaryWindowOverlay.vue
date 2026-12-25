@@ -3,6 +3,7 @@
     <!-- Quick champion bench strip with stats & quick-switch -->
     <div
       v-if="session?.benchEnabled"
+      ref="benchStripRef"
       class="border-la-line/10 bg-la-card/55 flex shrink-0 items-end gap-1.5 border-b pr-2"
     >
       <ChampionBenchPanel
@@ -36,17 +37,25 @@
       </NButton>
     </div>
 
-    <!-- Active / previewed champion bar (shown only when collapsed; expanded view already shows the champion header) -->
+    <!-- Active / previewed champion bar (shown only when collapsed; expanded view shows skins inline in ChampionTabHeader) -->
     <div
       v-if="previewChampionId && !detailsExpanded"
-      class="border-la-line/10 bg-la-card/70 flex shrink-0 items-center justify-between gap-2 border-b px-2.5 py-1.5"
+      ref="championBarRef"
+      class="border-la-line/10 bg-la-card/70 flex shrink-0 items-center gap-2 border-b px-2.5 py-1.5"
     >
-      <div class="flex min-w-0 items-center gap-2">
+      <template v-if="showQuickSkinBar && previewChampionId === currentChampionId">
+        <span class="text-la-fg/70 shrink-0 text-xs font-medium whitespace-nowrap">
+          {{ t('activity.skinSelection.currentSkin') }}
+        </span>
+        <SkinPickerPanel compact class="min-w-0 flex-1" />
+      </template>
+
+      <div v-else class="flex shrink-0 items-center gap-2">
         <ChampionIcon
           :champion-id="previewChampionId"
-          class="border-la-line/25 size-6 shrink-0 rounded-sm border border-solid"
+          class="border-la-line/25 size-8 shrink-0 rounded-sm border border-solid"
         />
-        <span class="truncate text-xs font-semibold">
+        <span class="max-w-20 truncate text-xs font-semibold">
           {{ previewChampionName || t('activity.championBench.current') }}
         </span>
         <TierBadge v-if="previewChampionTier != null" :tier="previewChampionTier" />
@@ -65,7 +74,7 @@
         </span>
       </div>
 
-      <div v-if="!session?.benchEnabled" class="flex shrink-0 items-center gap-1.5">
+      <div v-if="!session?.benchEnabled" class="ml-auto flex shrink-0 items-center gap-1.5">
         <NButton size="tiny" type="default" secondary @click="toggleDetails">
           <template #icon>
             <NIcon :size="14">
@@ -140,6 +149,7 @@ import ChampionBenchPanel from '@secondary-window/activity/champion-bench/Champi
 import MayhemRecommendations from '@secondary-window/activity/champion-bench/mayhem/MayhemRecommendations.vue'
 import { parseGradeTier } from '@secondary-window/activity/champion-bench/grade-tier'
 import { useQq101MayhemStats } from '@secondary-window/activity/champion-bench/mayhem/useQq101MayhemStats'
+import SkinPickerPanel from '@secondary-window/activity/skin-picker/SkinPickerPanel.vue'
 import TierBadge from '@secondary-window/components/champion-statistics/TierBadge.vue'
 import { useWinRateTheme } from '@secondary-window/components/champion-statistics/theme'
 import { useChampionData } from '@secondary-window/context'
@@ -150,7 +160,9 @@ import type { ChampionDataSourceId } from '@shared/types/champion-data'
 import { ChevronDown, ChevronUp } from '@vicons/ionicons5'
 import { useTranslation } from 'i18next-vue'
 import { NButton, NIcon } from 'naive-ui'
-import { computed, ref, watch } from 'vue'
+import { INLINE_SKIN_PICKER_KEY } from '@secondary-window/components/champion-tab/inline-skin-picker'
+import { useResizeObserver } from '@vueuse/core'
+import { computed, provide, ref, watch } from 'vue'
 
 const props = defineProps<{
   activeSource: ChampionDataSourceId | null
@@ -173,6 +185,41 @@ const currentChampionId = computed(() => lcs.champSelect.currentChampion || null
 
 const previewChampionId = ref<number | null>(currentChampionId.value)
 const detailsExpanded = ref(Boolean(currentChampionId.value))
+const benchStripRef = ref<HTMLElement | null>(null)
+const benchStripHeight = ref(84)
+const championBarRef = ref<HTMLElement | null>(null)
+const championBarHeight = ref(64)
+
+useResizeObserver(benchStripRef, (entries) => {
+  const height = entries[0]?.borderBoxSize?.[0]?.blockSize ?? entries[0]?.contentRect.height
+  if (height && height > 0) {
+    benchStripHeight.value = Math.ceil(height)
+  }
+})
+
+useResizeObserver(championBarRef, (entries) => {
+  const height = entries[0]?.borderBoxSize?.[0]?.blockSize ?? entries[0]?.contentRect.height
+  if (height && height > 0) {
+    championBarHeight.value = Math.ceil(height)
+  }
+})
+
+const showQuickSkinBar = computed(() => Boolean(lcs.isConnected && currentChampionId.value))
+const inlineSkinChampionId = computed(() => (lcs.isConnected ? currentChampionId.value : null))
+const overrideSkinSplashPath = ref<string | null>(null)
+const inlineSkinSplashPath = computed(() => overrideSkinSplashPath.value)
+
+watch(currentChampionId, () => {
+  overrideSkinSplashPath.value = null
+})
+
+provide(INLINE_SKIN_PICKER_KEY, {
+  championId: inlineSkinChampionId,
+  splashPath: inlineSkinSplashPath,
+  setSplashPath: (path: string | null) => {
+    overrideSkinSplashPath.value = path
+  }
+})
 
 const previewChampionName = computed(() =>
   previewChampionId.value ? resources.champions.name(previewChampionId.value) : ''
@@ -180,7 +227,7 @@ const previewChampionName = computed(() =>
 
 const previewChampionStat = computed(() => {
   const id = previewChampionId.value
-  return id ? stats.value[id] ?? null : null
+  return id ? (stats.value[id] ?? null) : null
 })
 
 const previewChampionTier = computed(() => {
@@ -281,17 +328,17 @@ watch(
 )
 
 const preferredHeight = computed(() => {
-  // Titlebar (36) + bench strip (~94 with 48px avatars & tier-only badge, no switch button)
+  // Titlebar (36) + measured bench strip height (auto-expands cleanly if heroes wrap to a 2nd row)
   let height = 36
   if (session.value?.benchEnabled) {
-    height += 94
+    height += benchStripHeight.value
   }
 
   if (previewChampionId.value) {
     if (detailsExpanded.value) {
       height += mayhemEnabled.value && activeBuildSource.value !== 'qq101' ? 390 : 350
     } else {
-      height += 44
+      height += championBarHeight.value
     }
   }
 

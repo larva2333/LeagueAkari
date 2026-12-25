@@ -37,7 +37,7 @@ const naiveUiLocale = computed(() => {
 })
 
 const naiveUiTheme = computed(() => {
-  return getNaiveUiTheme('dark')
+  return getNaiveUiTheme(as.colorTheme)
 })
 
 useColorThemeAttr(() => as.resolvedTheme)

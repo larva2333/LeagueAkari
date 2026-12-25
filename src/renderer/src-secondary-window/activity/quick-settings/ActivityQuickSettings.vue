@@ -61,7 +61,9 @@
           :min="1"
           :max="5"
           :value="Math.min(5, Math.max(1, store.settings.autoMatchmakingMinimumMembers))"
-          @update:value="gameflow.setAutoMatchmakingMinimumMembers(Math.min(5, Math.max(1, $event ?? 1)))"
+          @update:value="
+            gameflow.setAutoMatchmakingMinimumMembers(Math.min(5, Math.max(1, $event ?? 1)))
+          "
         />
       </SettingsNavigationRow>
 
@@ -104,7 +106,9 @@
           :min="0"
           :max="5"
           :value="Math.min(5, Math.max(0, store.settings.autoMatchmakingDelaySeconds))"
-          @update:value="gameflow.setAutoMatchmakingDelaySeconds(Math.min(5, Math.max(0, $event ?? 0)))"
+          @update:value="
+            gameflow.setAutoMatchmakingDelaySeconds(Math.min(5, Math.max(0, $event ?? 0)))
+          "
         />
       </SettingsNavigationRow>
 
@@ -176,10 +180,6 @@ const preventEdit = (event: Event) => {
 
   .quick-settings-grid > :deep(.settings-row:nth-child(odd)) {
     @apply border-la-line/5 dark:border-la-line/10 border-r;
-  }
-
-  .quick-settings-grid > :deep(.settings-row:nth-child(odd):last-child) {
-    @apply col-span-2 border-r-0;
   }
 
   .quick-settings-grid > :deep(.settings-row:nth-last-child(2):nth-child(odd)) {

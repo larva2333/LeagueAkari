@@ -11,6 +11,7 @@ import {
   STORAGE_MAIN_NAMESPACE,
   type StorageMainContext
 } from './context'
+import { StorageDatabaseBackupController } from './database-backup-controller'
 import { StorageDatabaseLifecycle } from './database-lifecycle'
 import { EncounteredGame } from './entities/EncounteredGame'
 import { GamePremadeRecord } from './entities/GamePremadeRecord'
@@ -34,6 +35,7 @@ export class StorageMain implements IAkariShardInitDispose {
   private readonly _dataSource: DataSource
   private readonly _context: StorageMainContext
   private readonly _databaseLifecycle: StorageDatabaseLifecycle
+  private readonly _databaseBackupController: StorageDatabaseBackupController
 
   public readonly state = new StorageState()
 
@@ -61,6 +63,15 @@ export class StorageMain implements IAkariShardInitDispose {
       state: this.state
     }
     this._databaseLifecycle = new StorageDatabaseLifecycle(this._context)
+    this._databaseBackupController = new StorageDatabaseBackupController(this._context)
+  }
+
+  scheduleBackup(reason?: string) {
+    this._databaseBackupController.schedule(this._dataSource, reason)
+  }
+
+  backupNow(reason?: string) {
+    return this._databaseBackupController.backupNow(this._dataSource, reason)
   }
 
   async onInit() {
@@ -69,6 +80,7 @@ export class StorageMain implements IAkariShardInitDispose {
   }
 
   async onDispose() {
+    await this._databaseBackupController.flush(this._dataSource)
     await this._dataSource.destroy()
   }
 }

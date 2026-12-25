@@ -505,6 +505,18 @@ toolkit:
         disabled:
           saveFirst: Save current edits first
   claim:
+    luckyPoro:
+      title: Lucky Poro Skin Shards
+      hint: Uses Windows native OCR to inspect the Lucky Poro -> Poro Store screen, locate shard cards and modal buttons, and redeem selected items (auto-skips exhausted or unconfirmed items). Scroll the store page first if a selected champion is not currently visible.
+      claimButton: Claim Now ({{count}})
+      stopButton: Stop
+      redeemsPerShard: Per shard
+      selectFirstScreen: First screen
+      selectAll: All
+      clear: Clear
+      firstScreen: Visible
+      scrollNeeded: Scroll
+      failedMessage: 'Failed to start claiming: {{reason}}'
     rewards:
       title: Rewards
       hint: To find something forgotten.

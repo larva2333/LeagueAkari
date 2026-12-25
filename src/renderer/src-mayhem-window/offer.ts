@@ -3,6 +3,7 @@ import type { AramhexBand } from '@shared/data-sources/aramhex'
 import type { AramkitDetails } from '@shared/data-sources/aramkit'
 
 export const DESTINY_ID = 3081
+export const ARCHMAGE_ID = 2087
 const PANDORA = 12317
 const transformations = new Map([
   [1237, 'kGold'],

@@ -64,6 +64,36 @@ activity:
       items: Popular
       boots: Boots
       core: Core builds
+      archmage: Archmage
+    archmage:
+      title: Archmage Loop Plan
+      refresh: Refresh
+      refreshing: Refreshing
+      retry: Retry
+      loading: Loading spell cooldowns…
+      error: Failed to load spell cooldowns
+      empty: No viable loop pairs found
+      recommendedPair: Best pair
+      requiredHaste: Min haste
+      rankSingle: '{{slot}} Lv.{{rank}}'
+      rankRange: '{{slot}} Lv.{{min}}–{{max}}'
+      sameCooldown: Same CD
+      castsPerCycle: '{{count}}x/cycle'
+      tip: 'Alternate only {{first}} and {{second}} (each cast refunds {{refund}}% of its base cooldown). Avoid putting other spells on cooldown.'
+      lowCooldownCaveat: Includes a very short-cooldown/toggle spell; theoretical only.
+      alternatives: Other pairs
+      skillRanks: Ranks
+      haste: Haste
+      cached: Cached
+      live: Live
+      sources:
+        lcu: Client
+        communitydragon: CDragon
+        gtimg: GTIMG
+    premadeOverlay:
+      groupSize: '{{size}}-stack'
+      groupBadge: '{{size}}-stack · {{group}}'
+      noPremade: No premades detected
     dragShop: Ctrl + left drag
     matchedEquipment: For your augments
     heroItemRate: Champion item WR
@@ -147,6 +177,7 @@ activity:
       autoMatchmaking:
         label: Auto Matchmaking
   skinSelection:
+    currentSkin: Current Skin
     skins_one: '{{count}} available skin'
     skins_other: '{{count}} available skins'
     chromas_one: '{{count}} chroma'

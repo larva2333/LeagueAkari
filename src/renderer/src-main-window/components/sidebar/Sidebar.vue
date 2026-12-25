@@ -14,30 +14,34 @@
   >
     <!-- macOS 的 logo 区留给交通等 -->
     <div class="app-sidebar__head-safe-area" v-if="as.isMacOS"></div>
-    <NTooltip v-else placement="bottom-start">
-      <template #trigger>
-        <div class="app-sidebar__head">
-          <div class="app-sidebar__logo">
-            <NIcon class="app-sidebar__logo-icon">
-              <AkariLogo />
-            </NIcon>
+    <div v-else class="app-sidebar__head-wrap">
+      <NTooltip placement="right">
+        <template #trigger>
+          <div class="app-sidebar__head">
+            <div class="app-sidebar__logo">
+              <NIcon class="app-sidebar__logo-icon">
+                <AkariLogo />
+              </NIcon>
+            </div>
+            <div class="app-sidebar__logo-text" :class="{ 'is-elevated': as.isElevated }">
+              {{ t('appName', { ns: 'common' }) }}
+            </div>
           </div>
-          <div class="app-sidebar__logo-text" :class="{ 'is-elevated': as.isElevated }">
-            {{ t('appName', { ns: 'common' }) }}
-          </div>
+        </template>
+        <div class="flex flex-col items-center gap-0.5 text-center text-xs leading-snug">
+          <span class="font-semibold">
+            {{ t('appName', { ns: 'common' }) }} v{{ as.version }}
+          </span>
+          <span :class="as.isElevated ? 'font-medium text-amber-300' : 'opacity-80'">
+            {{
+              as.isElevated
+                ? t('navigation.sidebar.appInfo.elevated')
+                : t('navigation.sidebar.appInfo.standard')
+            }}
+          </span>
         </div>
-      </template>
-      <div class="flex flex-col gap-0.5 text-xs leading-snug">
-        <span class="font-semibold"> {{ t('appName', { ns: 'common' }) }} v{{ as.version }} </span>
-        <span :class="as.isElevated ? 'font-medium text-amber-300' : 'opacity-80'">
-          {{
-            as.isElevated
-              ? t('navigation.sidebar.appInfo.elevated')
-              : t('navigation.sidebar.appInfo.standard')
-          }}
-        </span>
-      </div>
-    </NTooltip>
+      </NTooltip>
+    </div>
 
     <SidebarMenu
       class="app-sidebar__menu"
@@ -261,12 +265,18 @@ watch(
     height: var(--la-sidebar-macos-safe-top);
   }
 
+  .app-sidebar__head-wrap {
+    padding-block: 12px 8px;
+  }
+
   .app-sidebar__head {
     position: relative;
     display: flex;
     align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    height: var(--la-sidebar-icon-height);
     padding-inline: var(--la-sidebar-icon-horizontal-padding);
-    padding-block: 12px 8px;
     gap: 4px;
     overflow: hidden;
   }

@@ -3,97 +3,50 @@
     class="bench-card"
     :class="{
       'bench-card-overlay': overlay,
-      'bench-card-best': best,
-      'bench-card-active': selected
+      'bench-card-best': best
     }"
-    :style="tierCardStyle"
   >
     <BenchTooltip :text="tooltip">
       <button
         type="button"
-        class="group focus-visible:outline-la-link relative flex shrink-0 cursor-pointer appearance-none rounded-sm border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-1 enabled:hover:brightness-110 disabled:cursor-not-allowed"
-        :class="overlay ? 'size-12' : 'size-9'"
+        class="group focus-visible:outline-la-link relative box-border flex shrink-0 cursor-pointer appearance-none overflow-hidden rounded-none border border-solid bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-1 enabled:hover:brightness-110 disabled:cursor-not-allowed"
+        :class="[
+          overlay ? 'aspect-square size-[50px]' : 'aspect-square size-12',
+          selected
+            ? 'border-la-link'
+            : champion.availability === 'available'
+              ? 'border-[#5f5e66] group-hover:border-[#c8aa6e]'
+              : 'border-[#3d3d46] brightness-45',
+          champion.availability === 'available' && tierNumber != null && tierNumber >= 4
+            ? 'opacity-85 saturate-75'
+            : ''
+        ]"
         :aria-label="tooltip"
         :disabled="champion.availability !== 'available'"
         @click="emit('choose', true)"
         @contextmenu.prevent="emit('preview')"
       >
-        <ChampionIcon
-          :champion-id="champion.championId"
-          class="box-border size-full rounded-sm border border-solid"
-          :class="[
-            champion.availability === 'available'
-              ? 'border-la-line/36 group-hover:border-la-link'
-              : 'border-la-line/20 brightness-75 grayscale',
-            champion.availability === 'available' && tierNumber != null && tierNumber >= 4
-              ? 'opacity-80 saturate-65'
-              : ''
-          ]"
-          :style="
-            champion.availability === 'available' && tierNumber != null
-              ? { borderColor: tierColors.color }
-              : undefined
-          "
-        />
+        <ChampionIcon :champion-id="champion.championId" class="size-full" />
         <span v-if="best" class="best-star" aria-hidden="true">★</span>
         <span
-          v-if="champion.rank"
-          class="rank bg-la-text/90 text-la-card pointer-events-none absolute bottom-0 left-0 rounded-xs px-0.5 text-[9px] leading-3 font-bold tabular-nums"
-          :style="
-            !best && tierNumber != null
-              ? { backgroundColor: tierColors.color, color: tierColors.badgeTextColor }
-              : undefined
-          "
-          aria-hidden="true"
-        >
-          #{{ champion.rank }}
-        </span>
-        <span
-          v-if="champion.availability === 'locked'"
-          class="bg-la-muted text-la-text pointer-events-none absolute -right-px -bottom-px flex size-3.5 items-center justify-center rounded-sm"
-          aria-hidden="true"
-        >
-          <NIcon :size="10"><LockClosed /></NIcon>
-        </span>
-      </button>
-    </BenchTooltip>
-
-    <div
-      class="flex w-full cursor-pointer flex-col items-center gap-0 leading-none"
-      role="button"
-      tabindex="0"
-      :title="t('activity.championBench.previewBuild')"
-      @click="emit('preview')"
-      @keydown.enter.prevent="emit('preview')"
-      @keydown.space.prevent="emit('preview')"
-    >
-      <div class="flex h-4.5 w-full items-center justify-center gap-0.5 tabular-nums">
-        <span
           v-if="champion.grade"
-          class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none font-extrabold"
+          class="absolute right-0 bottom-0 cursor-pointer px-1 py-px text-[10px] leading-tight font-bold text-white tabular-nums"
           :style="tierBadgeStyle"
+          :title="t('activity.championBench.previewBuild')"
+          @click.stop="emit('preview')"
         >
           {{ champion.grade }}
         </span>
-        <span v-else-if="champion.rank" class="text-la-fg/75 text-[10px] font-semibold">
-          #{{ champion.rank }}
-        </span>
-        <span v-else class="text-la-fg/40 text-[10px]">--</span>
-      </div>
-    </div>
+      </button>
+    </BenchTooltip>
   </div>
 </template>
 
 <script setup lang="ts">
 import ChampionIcon from '@renderer-shared/components/widgets/ChampionIcon.vue'
 import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
-import {
-  getTierCardStyle,
-  useTierTheme
-} from '@secondary-window/components/champion-statistics/theme'
-import { LockClosed } from '@vicons/ionicons5'
+import { useTierTheme } from '@secondary-window/components/champion-statistics/theme'
 import { useTranslation } from 'i18next-vue'
-import { NIcon } from 'naive-ui'
 import { computed } from 'vue'
 
 import BenchTooltip from './BenchTooltip.vue'
@@ -119,18 +72,19 @@ const { getTierColors } = useTierTheme()
 const tierNumber = computed(() => parseGradeTier(champion.grade))
 const tierColors = computed(() => getTierColors(tierNumber.value))
 
-const tierCardStyle = computed(() =>
-  getTierCardStyle(tierNumber.value, tierColors.value.color)
-)
-
 const tierBadgeStyle = computed(() => {
   if (tierNumber.value == null) {
-    return undefined
+    return {
+      backgroundColor: '#0a1018cc',
+      color: '#ffffff',
+      textShadow: '0 1px 2px rgba(0, 0, 0, 0.45)'
+    }
   }
 
   return {
     backgroundColor: tierColors.value.color,
-    color: tierColors.value.badgeTextColor
+    color: '#ffffff',
+    textShadow: '0 1px 2px rgba(0, 0, 0, 0.45)'
   }
 })
 
@@ -178,32 +132,23 @@ const tooltip = computed(() => {
 @reference '@renderer-shared/assets/css/tailwind.css';
 
 .bench-card {
-  @apply border-la-line/14 bg-la-card/75 box-border flex w-12 shrink-0 flex-col items-center gap-0.5 rounded border border-solid px-0.5 py-1 transition-colors;
+  @apply box-border flex w-fit shrink-0 flex-col items-center transition-colors;
 }
 
 .bench-card-overlay {
-  @apply w-15 gap-0.5 py-1;
-}
-
-.bench-card-active {
-  outline: 2px solid var(--la-color-link);
-  outline-offset: -1px;
-}
-
-.best-star,
-.bench-card-best .rank {
-  color: #30210c;
-  background: #ffda76;
+  @apply p-0;
 }
 
 .best-star {
+  color: #30210c;
+  background: #ffda76;
   pointer-events: none;
   position: absolute;
-  top: -1px;
-  right: -1px;
-  font-size: 10px;
-  line-height: 12px;
-  padding-inline: 1px;
-  border-bottom-left-radius: 4px;
+  top: 0;
+  right: 0;
+  font-size: 9px;
+  line-height: 11px;
+  padding-inline: 2px;
+  border-bottom-left-radius: 2px;
 }
 </style>

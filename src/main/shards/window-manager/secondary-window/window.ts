@@ -4,6 +4,7 @@ import {
   SECONDARY_WINDOW_AUTO_SHOW_STAGES,
   type SecondaryWindowAutoShowStage
 } from '@shared/shards/window-manager'
+import { resolveThemeSetting } from '@shared/types/app-theme'
 import { isInActiveGame } from '@shared/types/league-client/gameflow'
 import { compareShallow, computed } from 'mobx'
 import { z } from 'zod'
@@ -61,7 +62,14 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
         maximizable: false,
         skipTaskbar: true,
         titleBarStyle: 'hidden',
-        trafficLightPosition: { x: 8, y: 8 }
+        trafficLightPosition: { x: 8, y: 8 },
+        backgroundColor:
+          resolveThemeSetting(
+            _context.appCommon.settings.theme,
+            _context.appCommon.state.systemMode
+          ).colorTheme === 'dark'
+            ? '#141416'
+            : '#f3f3f4'
       }
     })
 
@@ -160,6 +168,19 @@ export class AkariSecondaryWindow extends BaseAkariWindow<
         } else {
           this._attachController.stop(ready && enabled)
         }
+      },
+      { fireImmediately: true, equals: compareShallow }
+    )
+
+    this._mobxUtils.reaction(
+      () => [this._appCommon.settings.theme, this._appCommon.state.systemMode] as const,
+      ([theme, systemMode]) => {
+        if (!this._window || this._window.isDestroyed()) {
+          return
+        }
+
+        const isDark = resolveThemeSetting(theme, systemMode).colorTheme === 'dark'
+        this._window.setBackgroundColor(isDark ? '#141416' : '#f3f3f4')
       },
       { fireImmediately: true, equals: compareShallow }
     )

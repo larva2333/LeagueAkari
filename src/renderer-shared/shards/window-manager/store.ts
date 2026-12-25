@@ -125,6 +125,7 @@ export const useMayhemWindowStore = defineStore(
       hovered: ref(false),
       titles: shallowRef<string[]>([]),
       shopOpen: ref(false),
+      tabOpen: ref(false),
       owned: shallowRef<number[]>([]),
       clicked: ref(-1),
       ocrAvailable: ref(true)

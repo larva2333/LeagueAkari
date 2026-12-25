@@ -21,7 +21,9 @@
 <script setup lang="ts">
 import LcuImage from '@renderer-shared/components/LcuImage.vue'
 import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
+
+import { INLINE_SKIN_PICKER_KEY } from './inline-skin-picker'
 
 const {
   championId,
@@ -30,8 +32,15 @@ const {
 } = defineProps<{ championId: number; visible?: boolean; contentClass?: string }>()
 
 const resources = useAkariResourceProvider()
+const inlineSkin = inject(INLINE_SKIN_PICKER_KEY, null)
 const splashLoaded = ref(false)
-const splashPath = computed(() => resources.champions.baseSplash(championId))
+const splashPath = computed(() => {
+  if (inlineSkin && inlineSkin.championId.value === championId && inlineSkin.splashPath.value) {
+    return inlineSkin.splashPath.value
+  }
+
+  return resources.champions.baseSplash(championId)
+})
 watch(splashPath, () => {
   splashLoaded.value = false
 })

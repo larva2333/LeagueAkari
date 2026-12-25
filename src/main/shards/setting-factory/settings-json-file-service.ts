@@ -114,7 +114,9 @@ export class SettingsJsonFileService {
     const portableSettings = filterPortableSettings(content.data)
 
     if (portableSettings.length > 0) {
+      await this.context.storage.backupNow('settings-import-before')
       await this.context.storage.dataSource.manager.save(Setting, portableSettings)
+      await this.context.storage.backupNow('settings-import-after')
     }
 
     this.context.shared.global.restart()

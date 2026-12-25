@@ -2,7 +2,8 @@ import { Dep, IAkariShardInitDispose, Shard } from '@shared/akari-shard'
 import type {
   AutoMiscRankedDivision,
   AutoMiscRankedStatus,
-  AutoMiscRankedTier
+  AutoMiscRankedTier,
+  LuckyPoroSettings
 } from '@shared/shards/auto-misc'
 
 import { AkariIpcRenderer } from '../ipc'
@@ -87,6 +88,18 @@ export class AutoMiscRenderer implements IAkariShardInitDispose {
 
   applyRankedStatus(rankedStatus?: AutoMiscRankedStatus) {
     return this._ipc.call(AUTO_MISC_MAIN_NAMESPACE, 'applyRankedStatus', rankedStatus)
+  }
+
+  setLuckyPoroSettings(luckyPoroSettings: LuckyPoroSettings) {
+    return this._settingUtils.set(AUTO_MISC_MAIN_NAMESPACE, 'luckyPoroSettings', luckyPoroSettings)
+  }
+
+  startLuckyPoroClaim(): Promise<{ result: 'ok' | 'no-op' | 'failed'; reason?: string }> {
+    return this._ipc.call(AUTO_MISC_MAIN_NAMESPACE, 'startLuckyPoroClaim')
+  }
+
+  stopLuckyPoroClaim(): Promise<{ result: 'ok' | 'no-op' | 'failed'; reason?: string }> {
+    return this._ipc.call(AUTO_MISC_MAIN_NAMESPACE, 'stopLuckyPoroClaim')
   }
 
   async onInit() {

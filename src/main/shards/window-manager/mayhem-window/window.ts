@@ -1,3 +1,4 @@
+import { GameClientMain } from '@main/shards/game-client'
 import { MAYHEM_SHOP_TABS, type MayhemShopBounds } from '@shared/shards/window-manager'
 import { app, screen } from 'electron'
 import { compareShallow, runInAction } from 'mobx'
@@ -33,6 +34,8 @@ const shopBounds = z.object({
 })
 
 export class AkariMayhemWindow extends BaseAkariWindow<MayhemWindowState, MayhemWindowSettings> {
+  private static readonly TAB_SHORTCUT_TARGET_ID = 'window-manager-main/mayhem-window/tab-premade'
+
   private _helper: ChildProcessWithoutNullStreams | null = null
   private _poll: NodeJS.Timeout | null = null
   private _area: Electron.Rectangle | null = null
@@ -40,6 +43,8 @@ export class AkariMayhemWindow extends BaseAkariWindow<MayhemWindowState, Mayhem
   private _height = 40
   private _shop: MayhemShopBounds | null = null
   private _lastSelection: { gameId: number; championId: number } | null = null
+  private _tabShortcutRegistered = false
+  private _tabPressed = false
 
   constructor(context: WindowManagerMainContext) {
     const settings = new MayhemWindowSettings()
@@ -96,6 +101,7 @@ export class AkariMayhemWindow extends BaseAkariWindow<MayhemWindowState, Mayhem
       'clicked',
       'ocrAvailable',
       'shopOpen',
+      'tabOpen',
       'owned'
     ] as const
   }
@@ -167,6 +173,7 @@ export class AkariMayhemWindow extends BaseAkariWindow<MayhemWindowState, Mayhem
         this._window?.setAlwaysOnTop(true, 'screen-saver', 1)
         this._window?.setIgnoreMouseEvents(true)
         this._startRecognition()
+        this._registerTabShortcut()
         this._poll = setInterval(() => this._position(), 100)
       },
       { fireImmediately: true, equals: compareShallow }
@@ -196,6 +203,7 @@ export class AkariMayhemWindow extends BaseAkariWindow<MayhemWindowState, Mayhem
             this.state.clicked = message.clicked
           } else if ('shopOpen' in message) {
             this.state.shopOpen = message.shopOpen
+            if (message.shopOpen) this.state.tabOpen = false
           } else if ('owned' in message) {
             this.state.owned = message.owned
           } else {
@@ -203,6 +211,7 @@ export class AkariMayhemWindow extends BaseAkariWindow<MayhemWindowState, Mayhem
             this.state.clicked = -1
             this.state.titles = []
             this.state.shopOpen = false
+            this.state.tabOpen = false
             this._area = message.width ? screen.screenToDipRect(null, message) : null
             if (!this._area) {
               this.hide()
@@ -286,7 +295,63 @@ export class AkariMayhemWindow extends BaseAkariWindow<MayhemWindowState, Mayhem
     if (!this.state.show) this.show(true)
   }
 
+  private _registerTabShortcut() {
+    this._unregisterTabShortcut()
+
+    if (
+      this._windowManager.ongoingGameWindow.settings.showShortcut === 'Tab' ||
+      this._keyboardShortcuts.getRegistration('Tab')
+    ) {
+      return
+    }
+
+    try {
+      this._keyboardShortcuts.register(
+        AkariMayhemWindow.TAB_SHORTCUT_TARGET_ID,
+        'Tab',
+        'stateful',
+        async (event) => {
+          if (!event.pressed) {
+            this._tabPressed = false
+            if (this.state.tabOpen) {
+              runInAction(() => {
+                this.state.tabOpen = false
+              })
+            }
+            return
+          }
+
+          this._tabPressed = true
+          if (
+            !this._area ||
+            this.state.shopOpen ||
+            this._windowManager.ongoingGameWindow.state.fakeShow ||
+            !(await GameClientMain.isGameClientForeground()) ||
+            !this._tabPressed
+          ) {
+            return
+          }
+
+          runInAction(() => {
+            this.state.tabOpen = true
+          })
+        }
+      )
+      this._tabShortcutRegistered = true
+    } catch {
+      this._logger.warn('Failed to register Tab shortcut for Mayhem premade overlay')
+    }
+  }
+
+  private _unregisterTabShortcut() {
+    this._tabPressed = false
+    if (!this._tabShortcutRegistered) return
+    this._keyboardShortcuts.unregisterByTargetId(AkariMayhemWindow.TAB_SHORTCUT_TARGET_ID)
+    this._tabShortcutRegistered = false
+  }
+
   private _stop() {
+    this._unregisterTabShortcut()
     if (this._poll) clearInterval(this._poll)
     this._poll = null
     this._helper?.kill()
@@ -301,6 +366,7 @@ export class AkariMayhemWindow extends BaseAkariWindow<MayhemWindowState, Mayhem
       this.state.hovered = false
       this.state.titles = []
       this.state.shopOpen = false
+      this.state.tabOpen = false
       this.state.owned = []
       this.state.clicked = -1
     })

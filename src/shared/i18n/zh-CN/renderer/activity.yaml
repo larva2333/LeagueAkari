@@ -64,6 +64,36 @@ activity:
       items: 热门装备
       boots: 鞋子
       core: 核心组合
+      archmage: 大法师
+    archmage:
+      title: 大法师互刷方案
+      refresh: 刷新
+      refreshing: 刷新中
+      retry: 重试
+      loading: 正在实时查询技能冷却…
+      error: 技能冷却数据获取失败
+      empty: 暂无可用的互刷技能组合
+      recommendedPair: 推荐互刷
+      requiredHaste: 所需急速
+      rankSingle: '{{slot}} 点 {{rank}} 级'
+      rankRange: '{{slot}} 点 {{min}}–{{max}} 级'
+      sameCooldown: 冷却不变
+      castsPerCycle: 每轮 {{count}} 次
+      tip: '仅交替施放 {{first}} 与 {{second}}（每次返还另一技能原冷却的 {{refund}}%），避免其他技能进入冷却稀释触发。'
+      lowCooldownCaveat: 含超短冷却/切换类技能，理论值仅供参考。
+      alternatives: 其他组合
+      skillRanks: 推荐等级
+      haste: 急速
+      cached: 缓存
+      live: 实时
+      sources:
+        lcu: 客户端
+        communitydragon: CDragon
+        gtimg: 国服资料
+    premadeOverlay:
+      groupSize: '{{size}}黑'
+      groupBadge: '{{size}}黑 · {{group}}'
+      noPremade: 暂无组队 / 全部单排
     dragShop: Ctrl + 左键拖动
     matchedEquipment: 根据已选海克斯推荐
     heroItemRate: 英雄装备胜率
@@ -145,6 +175,7 @@ activity:
       autoMatchmaking:
         label: 自动匹配
   skinSelection:
+    currentSkin: 当前皮肤
     skins: '{{count}} 款可用皮肤'
     chromas: '{{count}} 款炫彩'
     baseColor: 原色

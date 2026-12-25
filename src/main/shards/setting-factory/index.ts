@@ -209,7 +209,12 @@ export class SettingFactoryMain implements IAkariShardInitDispose {
       .where('key >= :lowerBound AND key < :upperBound', { lowerBound, upperBound })
       .execute()
 
-    return result.affected || 0
+    const affected = result.affected || 0
+    if (affected > 0) {
+      this._storage.scheduleBackup(`remove-prefix:${namespace}/${keyPrefix}`)
+    }
+
+    return affected
   }
 
   private _getStorageKeyPrefixBounds(namespace: string, keyPrefix: string) {
@@ -251,7 +256,12 @@ export class SettingFactoryMain implements IAkariShardInitDispose {
       .setParameter('jsonValue', JSON.stringify(value))
       .execute()
 
-    return result.affected || 0
+    const affected = result.affected || 0
+    if (affected > 0) {
+      this._storage.scheduleBackup(`set-json:${key2}`)
+    }
+
+    return affected
   }
 
   /**
@@ -271,6 +281,10 @@ export class SettingFactoryMain implements IAkariShardInitDispose {
       .where('key = :key2', { key2 })
       .execute()
 
+    if ((result.affected || 0) > 0) {
+      this._storage.scheduleBackup(`remove-json:${key2}`)
+    }
+
     return result.affected
   }
 
@@ -287,6 +301,7 @@ export class SettingFactoryMain implements IAkariShardInitDispose {
     }
 
     await this._storage.dataSource.manager.save(Setting.create(key2, value))
+    this._storage.scheduleBackup(`save:${key2}`)
   }
 
   /**
@@ -300,6 +315,7 @@ export class SettingFactoryMain implements IAkariShardInitDispose {
     }
 
     await this._storage.dataSource.manager.delete(Setting, { key: key2 })
+    this._storage.scheduleBackup(`remove:${key2}`)
   }
 
   /**

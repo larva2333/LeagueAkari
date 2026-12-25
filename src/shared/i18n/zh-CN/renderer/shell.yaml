@@ -142,6 +142,7 @@ titlebar:
     secondaryWindow: $t(settings.multiWindow.secondaryWindow.title)
     voiceAssistant: 语音助手浮窗
     backgroundTasks: 后台任务
+    theme: 主题
     toggleTheme:
       toLight: 切换至亮色
       toDark: 切换至暗色
@@ -196,6 +197,11 @@ startup:
     tcls: TCLS 客户端
     weGame: WeGame
     riotClient: Riot 客户端
+    launchGame: 启动游戏
+    launchGameDescription: 通过 WeGame 启动客户端
+    launchAndCreateMayhem: 启动并创建海克斯大乱斗
+    launchAndCreateMayhemDescription: 客户端就绪后自动建房
+    launchAndCreateMayhemSuccess: 已启动 WeGame，客户端就绪后将自动创建海克斯大乱斗房间
     successMessage: 已启动进程：{{name}}
     failedMessage: 无法启动进程 {{name}}：{{reason}}
     newVersionAvailable: 新版本

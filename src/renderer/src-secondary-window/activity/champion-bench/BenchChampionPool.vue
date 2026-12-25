@@ -20,7 +20,7 @@
       <span
         v-for="slot in emptySlots"
         :key="`empty-${slot}`"
-        class="border-la-line/10 bg-la-tint/3 box-border h-13 w-12 shrink-0 rounded border border-solid"
+        class="box-border size-12 shrink-0 rounded-none border border-solid border-[#3d3d46] bg-[#1a1d22]/80"
         aria-hidden="true"
       />
     </div>
@@ -78,15 +78,12 @@ const disableLeavingPool = (element: Element) => {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 
 .bench-slots-scroll {
-  flex-wrap: nowrap;
-  gap: 0.375rem;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 2px;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .pool-enter-active,

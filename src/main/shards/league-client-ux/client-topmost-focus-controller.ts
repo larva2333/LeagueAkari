@@ -35,11 +35,16 @@ public static class AkariClientTopmostFocus {
   [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
   [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, IntPtr lpdwProcessId);
   [DllImport("user32.dll")] private static extern int GetWindowLongW(IntPtr hWnd, int nIndex);
+  [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
   [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 
   private const int GWL_EXSTYLE = -20;
   private const int WS_EX_TOPMOST = 0x00000008;
   private const uint GW_HWNDNEXT = 2;
+  private const uint SWP_NOSIZE = 0x0001;
+  private const uint SWP_NOMOVE = 0x0002;
+  private const uint SWP_NOACTIVATE = 0x0010;
+  private static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
   private const string CLIENT_CLASS = "RCLIENT";
 
   private static readonly HashSet<string> ShellClasses = new HashSet<string>(StringComparer.Ordinal) {
@@ -85,7 +90,7 @@ public static class AkariClientTopmostFocus {
   private static IntPtr TopNormalWindow() {
     IntPtr h = GetTopWindow(IntPtr.Zero);
     while (h != IntPtr.Zero) {
-      if (IsWindowVisible(h) && !IsIconic(h)) {
+      if (IsWindowVisible(h) && !IsIconic(h) && !IsTopmost(h)) {
         string cls = WinClass(h);
         if (!ShellClasses.Contains(cls)) {
           return h;
@@ -164,27 +169,33 @@ public static class AkariClientTopmostFocus {
       IntPtr client = FindClient();
 
       if (client != IntPtr.Zero) {
-        IntPtr fg = GetForegroundWindow();
-        string reason = null;
+        if (IsTopmost(client)) {
+          if (unchecked(now - lastActionTick) >= 2500) {
+            bool cleared = SetWindowPos(client, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            int err = cleared ? 0 : Marshal.GetLastWin32Error();
+            lastActionTick = now;
+            Console.WriteLine("UNTOPMOST ok=" + cleared + " err=" + err);
+            Console.Out.Flush();
+          }
+        } else {
+          IntPtr fg = GetForegroundWindow();
+          string reason = null;
 
-        if (fg != client) {
-          if (IsTopmost(client)) {
-            reason = "topmost";
-          } else if (unchecked(now - lastZCheckTick) >= 500) {
+          if (fg != client && unchecked(now - lastZCheckTick) >= 500) {
             lastZCheckTick = now;
             if (TopNormalWindow() == client && !DesktopClasses.Contains(WinClass(fg))) {
               reason = "top-zorder";
             }
           }
-        }
 
-        if (reason != null && unchecked(now - lastActionTick) >= 2500) {
-          bool ok;
-          int err;
-          string method = FocusWindow(client, out ok, out err);
-          lastActionTick = now;
-          Console.WriteLine("FOCUS reason=" + reason + " ok=" + ok + " method=" + method + " err=" + err);
-          Console.Out.Flush();
+          if (reason != null && unchecked(now - lastActionTick) >= 2500) {
+            bool ok;
+            int err;
+            string method = FocusWindow(client, out ok, out err);
+            lastActionTick = now;
+            Console.WriteLine("FOCUS reason=" + reason + " ok=" + ok + " method=" + method + " err=" + err);
+            Console.Out.Flush();
+          }
         }
       }
 

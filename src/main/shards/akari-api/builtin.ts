@@ -276,7 +276,7 @@ export const BUILTIN_AUTO_SELECT_GROUPS: AkariAutoSelectGroupsConfig = {
       groupId: 'cherry',
       name: { 'zh-CN': '斗魂竞技场', en: 'Arena' },
       iconPath:
-        '/lol-game-data/assets/content/src/LeagueClient/GameModeAssets/Cherry/img/game-select-icon-hover.png',
+        '/lol-game-data/assets/content/src/LeagueClient/GameModeAssets/Cherry/img/icon-v2.png',
       isCustom: false,
       supportedSgpServers: ['*'],
       targetGameModes: [

@@ -35,8 +35,9 @@
         <template v-for="(key, index) of editingKeys" :key="key">
           <div
             class="border-la-line/40 bg-la-tint/2 text-la-fg/90 dark:bg-la-tint/10 dark:text-la-fg/75 rounded-xs border-b px-2 py-0.5 text-xs leading-none font-bold"
+            :title="key"
           >
-            {{ key }}
+            {{ formatShortcutKeyLabel(key) }}
           </div>
           <span class="text-la-fg/60 leading-none" v-if="index !== editingKeys.length - 1">+</span>
         </template>
@@ -92,8 +93,9 @@
       <template v-for="(key, index) of keys" :key="key">
         <div
           class="border-la-line/40 bg-la-tint/5 text-la-fg/90 dark:bg-la-tint/10 dark:text-la-fg/75 rounded-xs border-b px-2 py-0.5 text-xs leading-none font-bold"
+          :title="key"
         >
-          {{ key }}
+          {{ formatShortcutKeyLabel(key) }}
         </div>
         <span class="text-la-fg/60 leading-none" v-if="index !== keys.length - 1">+</span>
       </template>
@@ -109,6 +111,7 @@ import { useInstance } from '@renderer-shared/shards'
 import { resolveNativeInputStatus } from '@renderer-shared/shards/app-common/native-input-status'
 import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
 import { KeyboardShortcutsRenderer } from '@renderer-shared/shards/keyboard-shortcut'
+import { formatShortcutKeyLabel } from '@shared/utils/keyboard-shortcuts'
 import { useTranslation } from 'i18next-vue'
 import { NButton, NModal, NPopover } from 'naive-ui'
 import { computed, onDeactivated, onUnmounted, ref, shallowRef, watch } from 'vue'

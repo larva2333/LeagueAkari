@@ -25,4 +25,18 @@ export class ChampionMasteryHttpApi {
       signal: options.signal
     })
   }
+
+  getRmsLevelUpUpdates(options: HttpApiRequestOptions = {}) {
+    // Riot 原生 LCU 路径拼写即为 leaveup
+    return this._http.get<Array<{ id?: number | string }>>(
+      '/lol-rms/v1/champion-mastery-leaveup-update',
+      { signal: options.signal }
+    )
+  }
+
+  dismissRmsLevelUpUpdate(id: number | string, options: HttpApiRequestOptions = {}) {
+    return this._http.delete<void>(`/lol-rms/v1/champion-mastery-leaveup-update/${id}`, {
+      signal: options.signal
+    })
+  }
 }

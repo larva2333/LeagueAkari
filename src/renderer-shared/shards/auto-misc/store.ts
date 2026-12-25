@@ -1,6 +1,11 @@
-import type { AutoMiscRankedStatus } from '@shared/shards/auto-misc'
+import {
+  DEFAULT_LUCKY_PORO_SHARD_IDS,
+  type AutoMiscRankedStatus,
+  type LuckyPoroRunState,
+  type LuckyPoroSettings
+} from '@shared/shards/auto-misc'
 import { defineStore } from 'pinia'
-import { shallowReactive } from 'vue'
+import { ref, shallowReactive } from 'vue'
 
 export const useAutoMiscStore = defineStore('shard:auto-misc-renderer', () => {
   const settings = shallowReactive({
@@ -15,10 +20,20 @@ export const useAutoMiscStore = defineStore('shard:auto-misc-renderer', () => {
       queue: 'RANKED_SOLO_5x5',
       tier: 'CHALLENGER',
       division: 'I'
-    } as AutoMiscRankedStatus
+    } as AutoMiscRankedStatus,
+    luckyPoroSettings: {
+      enabledShardIds: [...DEFAULT_LUCKY_PORO_SHARD_IDS],
+      redeemsPerShard: 2
+    } as LuckyPoroSettings
+  })
+
+  const luckyPoroState = ref<LuckyPoroRunState>({
+    running: false,
+    statusText: ''
   })
 
   return {
-    settings
+    settings,
+    luckyPoroState
   }
 })

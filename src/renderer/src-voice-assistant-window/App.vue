@@ -1,9 +1,7 @@
 <template>
   <div
     class="va-shell box-border h-full w-full overflow-hidden select-none"
-    :class="[
-      isDocked ? 'va-docked flex items-center justify-center' : 'flex flex-col'
-    ]"
+    :class="[isDocked ? 'va-docked flex items-center justify-center' : 'flex flex-col']"
     @contextmenu.prevent="handleContextMenu"
   >
     <SetupInAppScope />
@@ -13,7 +11,9 @@
         @pointerdown="handleDragStart"
       >
         <span class="status-dot" :class="statusDotClass"></span>
-        <span class="text-[11px] text-[#e8e0d2]/85">{{ t('voiceAssistant.overlay.sendAllShort') }}</span>
+        <span class="text-la-fg/85 text-[11px]">{{
+          t('voiceAssistant.overlay.sendAllShort')
+        }}</span>
         <div class="no-drag flex items-center">
           <NSwitch
             size="small"
@@ -31,7 +31,11 @@
       >
         <div
           class="flex size-5 shrink-0 items-center justify-center rounded-full"
-          :class="vaStore.listening ? 'bg-emerald-500/20 text-emerald-400' : 'text-amber-300/90'"
+          :class="
+            vaStore.listening
+              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+              : 'text-la-accent'
+          "
         >
           <NIcon :size="14">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -107,7 +111,7 @@
         @pointerdown="handleDragStart"
       >
         <div class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-          <span class="text-[11px] text-[#e8e0d2]/80">{{ t('voiceAssistant.overlay.gameOnly') }}</span>
+          <span class="text-la-fg/80 text-[11px]">{{ t('voiceAssistant.overlay.gameOnly') }}</span>
           <div class="no-drag flex shrink-0 items-center">
             <NSwitch
               size="small"
@@ -118,7 +122,7 @@
         </div>
 
         <div class="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
-          <span class="text-[11px] text-[#e8e0d2]/80">{{ t('voiceAssistant.overlay.sendAll') }}</span>
+          <span class="text-la-fg/80 text-[11px]">{{ t('voiceAssistant.overlay.sendAll') }}</span>
           <div class="no-drag flex shrink-0 items-center">
             <NSwitch
               size="small"
@@ -131,13 +135,13 @@
 
       <div
         v-if="vaStore.settings.panelExpanded"
-        class="no-drag mx-2 mb-1.5 flex min-h-0 flex-1 flex-col border-t border-white/10 pt-1.5"
+        class="no-drag border-la-line/15 mx-2 mb-1.5 flex min-h-0 flex-1 flex-col border-t pt-1.5"
       >
         <div class="flex min-h-0 flex-1 items-start gap-1">
           <NScrollbar class="min-h-0 flex-1" content-style="padding-right: 4px;">
             <div
               class="text-xs leading-snug break-words"
-              :class="vaStore.lastReplacedText ? 'text-[#e8e0d2]' : 'text-[#8b8478] text-[11px]'"
+              :class="vaStore.lastReplacedText ? 'text-la-fg' : 'text-la-fg/55 text-[11px]'"
             >
               {{
                 vaStore.lastReplacedText ||
@@ -171,13 +175,7 @@ import { SetupInAppScope } from '@renderer-shared/shards/setup-in-app-scope/setu
 import { VoiceAssistantRenderer } from '@renderer-shared/shards/voice-assistant'
 import { useVoiceAssistantStore } from '@renderer-shared/shards/voice-assistant/store'
 import { useVoiceAssistantWindowStore } from '@renderer-shared/shards/window-manager/store'
-import {
-  ChevronDown,
-  ChevronUp,
-  Close,
-  CopyOutline,
-  SettingsOutline
-} from '@vicons/ionicons5'
+import { ChevronDown, ChevronUp, Close, CopyOutline, SettingsOutline } from '@vicons/ionicons5'
 import { useTranslation } from 'i18next-vue'
 import { NButton, NIcon, NScrollbar, NSwitch } from 'naive-ui'
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
@@ -274,30 +272,30 @@ const displayPttKey = computed(() => {
 const statusTextClass = computed(() => {
   switch (vaStore.statusTone) {
     case 'green':
-      return 'text-emerald-400'
+      return 'text-emerald-600 dark:text-emerald-400'
     case 'gold':
-      return 'text-amber-300'
+      return 'text-amber-600 dark:text-amber-300'
     case 'red':
-      return 'text-rose-400'
+      return 'text-rose-600 dark:text-rose-400'
     default:
-      return 'text-[#b5aea2]'
+      return 'text-la-fg/70'
   }
 })
 
 const statusDotClass = computed(() => {
   if (vaStore.listening) {
-    return 'bg-emerald-400'
+    return 'bg-emerald-500 dark:bg-emerald-400'
   }
 
   switch (vaStore.statusTone) {
     case 'green':
-      return 'bg-emerald-400'
+      return 'bg-emerald-500 dark:bg-emerald-400'
     case 'gold':
-      return 'bg-amber-300'
+      return 'bg-amber-500 dark:bg-amber-300'
     case 'red':
-      return 'bg-rose-400'
+      return 'bg-rose-500 dark:bg-rose-400'
     default:
-      return 'bg-[#8b8478]'
+      return 'bg-la-fg/40'
   }
 })
 
@@ -398,10 +396,15 @@ body,
 @reference '@renderer-shared/assets/css/tailwind.css';
 
 .va-shell {
-  border: 1.5px solid rgb(200 170 110 / 0.85);
+  border: 1.5px solid color-mix(in srgb, var(--la-color-accent) 65%, transparent);
   border-radius: 14px;
-  background: rgb(11 18 32 / 0.94);
-  color: #e8e0d2;
+  background-color: var(--la-card-surface-95);
+  color: var(--la-color-foreground);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .va-docked {

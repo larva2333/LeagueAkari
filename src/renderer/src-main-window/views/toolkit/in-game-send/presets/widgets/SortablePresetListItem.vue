@@ -51,6 +51,7 @@
       >
         {{ trimmedTitle || unnamedLabel }}
       </span>
+      <slot name="titleSuffix" />
     </button>
 
     <NPopconfirm

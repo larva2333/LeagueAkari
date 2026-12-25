@@ -30,22 +30,7 @@
       >
         <div class="markdown-container markdown-body" v-html="markdownHtmlText"></div>
       </NScrollbar>
-      <ContactChannels :channels="contactChannels?.channels ?? []" />
       <div class="button-group">
-        <NButton
-          v-if="externalDownloadUrl"
-          tag="a"
-          :href="externalDownloadUrl"
-          target="_blank"
-          rel="noreferrer"
-          secondary
-          size="small"
-        >
-          <template #icon>
-            <NIcon><ExternalLinkIcon /></NIcon>
-          </template>
-          {{ t('notifications.updateModal.externalDownload') }}
-        </NButton>
         <NCheckbox
           v-if="release.isNew && release.isUpdateSupported"
           @update:checked="(val) => emits('ignoreVersion', release!.version, val)"
@@ -100,16 +85,13 @@
 import { markdownIt } from '@renderer-shared/utils/markdown'
 import type { AkariContactChannels } from '@shared/shards/akari-api'
 import type { SelfUpdateReleaseInfo, UpdateProgressInfo } from '@shared/shards/self-update'
-import { ExternalLink as ExternalLinkIcon } from '@vicons/tabler'
 import { useTranslation } from 'i18next-vue'
-import { NButton, NCheckbox, NIcon, NModal, NScrollbar } from 'naive-ui'
+import { NButton, NCheckbox, NModal, NScrollbar } from 'naive-ui'
 import { computed } from 'vue'
-
-import ContactChannels from './ContactChannels.vue'
 
 const props = defineProps<{
   release: SelfUpdateReleaseInfo | null
-  contactChannels: AkariContactChannels | null
+  contactChannels?: AkariContactChannels | null
   ignoreVersion: string | null
   updateProgressInfo: UpdateProgressInfo | null
 }>()
@@ -140,10 +122,6 @@ const updateStatusText = computed(() => {
     default:
       return null
   }
-})
-
-const externalDownloadUrl = computed(() => {
-  return props.release?.artifact?.downloadUrl ?? null
 })
 
 const show = defineModel<boolean>('show', { default: false })

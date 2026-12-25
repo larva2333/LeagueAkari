@@ -18,7 +18,7 @@
 
     <div
       v-else
-      class="fixed-text-layout grid h-full grid-cols-[208px_minmax(0,1fr)] gap-4 max-[760px]:grid-cols-1"
+      class="fixed-text-layout grid h-full grid-cols-[236px_minmax(0,1fr)] gap-4 max-[760px]:grid-cols-1"
     >
       <aside
         class="fixed-text-sidebar flex min-h-0 min-w-0 flex-col overflow-hidden max-[760px]:max-h-55"
@@ -70,7 +70,16 @@
               :dirty-label="t('unsaved')"
               @select="handleSelect(item.id)"
               @delete="handleDelete(item.id)"
-            />
+            >
+              <template v-if="item.shortcut" #titleSuffix>
+                <span
+                  class="border-la-line/20 bg-la-tint/8 text-la-fg/60 ml-auto shrink-0 rounded-xs border px-1 py-0.5 text-[10px] leading-none font-medium whitespace-nowrap"
+                  :title="item.shortcut"
+                >
+                  {{ formatShortcutLabel(item.shortcut) }}
+                </span>
+              </template>
+            </SortablePresetListItem>
           </div>
         </DragDropProvider>
       </aside>
@@ -263,6 +272,7 @@ import {
   IN_GAME_SEND_FIXED_TEXT_PRESET_MAX_ITEMS,
   IN_GAME_SEND_FIXED_TEXT_PRESET_TITLE_MAX_LENGTH
 } from '@shared/shards/in-game-send'
+import { formatShortcutLabel } from '@shared/utils/keyboard-shortcuts'
 import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers'
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/vue'
 import { isSortable } from '@dnd-kit/vue/sortable'

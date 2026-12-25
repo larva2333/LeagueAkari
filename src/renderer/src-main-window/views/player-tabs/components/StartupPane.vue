@@ -87,29 +87,116 @@
       </template>
 
       <!-- shortcuts -->
-      <div
-        v-for="item of launchItems"
-        class="group hover:bg-la-tint/10 flex cursor-pointer items-center gap-4 rounded p-2 transition-colors not-last:mb-2"
-        @click="item.launch"
-      >
-        <img :src="item.imgUrl" class="size-5" />
-
-        <div class="min-w-0">
-          <div class="text-la-fg/80 text-xs font-bold">{{ item.name }}</div>
-          <NEllipsis :tooltip="{ placement: 'right' }" class="text-la-fg/40 text-[11px]">
-            <template #tooltip>
-              <span class="font-mono text-sm">{{ item.path }}</span>
-            </template>
-            <span class="font-mono">{{ item.path }}</span>
-          </NEllipsis>
-        </div>
-
-        <NIcon
-          class="text-la-fg/40 ml-auto text-xs opacity-0 transition-opacity group-hover:opacity-100"
+      <template v-for="item of launchItems" :key="item.key">
+        <NPopover
+          v-if="item.key === 'weGame'"
+          trigger="hover"
+          placement="right"
+          :show-arrow="false"
+          :delay="80"
+          :raw="true"
+          :theme-overrides="{ space: '8px' }"
         >
-          <ChevronRight20Filled />
-        </NIcon>
-      </div>
+          <template #trigger>
+            <div
+              class="group hover:bg-la-tint/10 flex cursor-pointer items-center gap-4 rounded p-2 transition-colors not-last:mb-2"
+              @click="item.launch"
+            >
+              <img :src="item.imgUrl" class="size-5 shrink-0" />
+
+              <div class="min-w-0">
+                <div class="text-la-fg/80 text-xs font-bold">{{ item.name }}</div>
+                <div class="text-la-fg/40 truncate font-mono text-[11px]">{{ item.path }}</div>
+              </div>
+
+              <NIcon
+                class="text-la-fg/40 ml-auto text-xs opacity-0 transition-opacity group-hover:opacity-100"
+              >
+                <ChevronRight20Filled />
+              </NIcon>
+            </div>
+          </template>
+
+          <div
+            class="bg-la-card border-la-line/14 flex w-58 flex-col rounded-md border border-solid p-1.5 shadow-lg"
+            role="menu"
+          >
+            <div
+              class="group hover:bg-la-tint/10 flex cursor-pointer items-center gap-4 rounded p-2 transition-colors"
+              role="menuitem"
+              tabindex="0"
+              @click="handleLaunchWeGame"
+              @keydown.enter.prevent="handleLaunchWeGame"
+              @keydown.space.prevent="handleLaunchWeGame"
+            >
+              <img :src="item.imgUrl" class="size-5 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-la-fg/80 text-xs font-bold">
+                  {{ t('startup.launcher.launchGame') }}
+                </div>
+                <div class="text-la-fg/40 truncate text-[11px]">
+                  {{ t('startup.launcher.launchGameDescription') }}
+                </div>
+              </div>
+              <NIcon
+                class="text-la-fg/40 ml-auto text-xs opacity-0 transition-opacity group-hover:opacity-100"
+              >
+                <ChevronRight20Filled />
+              </NIcon>
+            </div>
+
+            <div
+              class="group hover:bg-la-tint/10 flex cursor-pointer items-center gap-4 rounded p-2 transition-colors"
+              role="menuitem"
+              tabindex="0"
+              @click="handleLaunchWeGameWithMayhem"
+              @keydown.enter.prevent="handleLaunchWeGameWithMayhem"
+              @keydown.space.prevent="handleLaunchWeGameWithMayhem"
+            >
+              <NIcon class="text-la-accent shrink-0" :size="20">
+                <Games24Filled />
+              </NIcon>
+              <div class="min-w-0">
+                <div class="text-la-fg/80 text-xs font-bold">
+                  {{ t('startup.launcher.launchAndCreateMayhem') }}
+                </div>
+                <div class="text-la-fg/40 truncate text-[11px]">
+                  {{ t('startup.launcher.launchAndCreateMayhemDescription') }}
+                </div>
+              </div>
+              <NIcon
+                class="text-la-fg/40 ml-auto text-xs opacity-0 transition-opacity group-hover:opacity-100"
+              >
+                <ChevronRight20Filled />
+              </NIcon>
+            </div>
+          </div>
+        </NPopover>
+
+        <div
+          v-else
+          class="group hover:bg-la-tint/10 flex cursor-pointer items-center gap-4 rounded p-2 transition-colors not-last:mb-2"
+          @click="item.launch"
+        >
+          <img :src="item.imgUrl" class="size-5" />
+
+          <div class="min-w-0">
+            <div class="text-la-fg/80 text-xs font-bold">{{ item.name }}</div>
+            <NEllipsis :tooltip="{ placement: 'right' }" class="text-la-fg/40 text-[11px]">
+              <template #tooltip>
+                <span class="font-mono text-sm">{{ item.path }}</span>
+              </template>
+              <span class="font-mono">{{ item.path }}</span>
+            </NEllipsis>
+          </div>
+
+          <NIcon
+            class="text-la-fg/40 ml-auto text-xs opacity-0 transition-opacity group-hover:opacity-100"
+          >
+            <ChevronRight20Filled />
+          </NIcon>
+        </div>
+      </template>
     </NScrollbar>
   </div>
 </template>
@@ -123,6 +210,7 @@ import LcuImage from '@renderer-shared/components/LcuImage.vue'
 import { useStreamerModeMaskedText } from '@renderer-shared/composables/useStreamerModeMaskedText'
 import { useInstance } from '@renderer-shared/shards'
 import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
+import { AutoGameflowRenderer } from '@renderer-shared/shards/auto-gameflow'
 import { ClientInstallationRenderer } from '@renderer-shared/shards/client-installation'
 import { useClientInstallationStore } from '@renderer-shared/shards/client-installation/store'
 import { LeagueClientRenderer } from '@renderer-shared/shards/league-client'
@@ -133,9 +221,9 @@ import { useSelfUpdateStore } from '@renderer-shared/shards/self-update/store'
 import { useSgpStore } from '@renderer-shared/shards/sgp/store'
 import { UxCommandLine } from '@shared/shards/league-client-ux'
 import { getSgpServerId } from '@shared/utils/sgp'
-import { ChevronRight20Filled, PlugConnected24Filled } from '@vicons/fluent'
+import { ChevronRight20Filled, Games24Filled, PlugConnected24Filled } from '@vicons/fluent'
 import { useTranslation } from 'i18next-vue'
-import { NEllipsis, NIcon, NScrollbar, NSpin, useMessage } from 'naive-ui'
+import { NEllipsis, NIcon, NPopover, NScrollbar, NSpin, useMessage } from 'naive-ui'
 import { computed } from 'vue'
 
 import { useLeagueClientPeekStore } from '@main-window/shards/league-client-peek/store'
@@ -153,7 +241,10 @@ const sgps = useSgpStore()
 
 const sus = useSelfUpdateStore()
 
+const ARAM_MAYHEM_QUEUE_ID = 2400
+
 const lc = useInstance(LeagueClientRenderer)
+const ag = useInstance(AutoGameflowRenderer)
 const ci = useInstance(ClientInstallationRenderer)
 const pt = useInstance(PlayerTabsRenderer)
 const sn = useInstance(SimpleNotificationsRenderer)
@@ -197,8 +288,42 @@ const launch = async (fn: () => Promise<any>, name: () => string) => {
   }
 }
 
+const handleLaunchWeGame = async () => {
+  try {
+    await ag.setPendingCreateLobbyQueueId(null)
+    await ci.launchWeGameLeagueOfLegends()
+    message.success(() => t('startup.launcher.successMessage', { name: t('startup.launcher.weGame') }))
+  } catch (error) {
+    message.error(() =>
+      t('startup.launcher.failedMessage', {
+        name: t('startup.launcher.weGame'),
+        reason: (error as any).message
+      })
+    )
+  }
+}
+
+const handleLaunchWeGameWithMayhem = async () => {
+  try {
+    await ag.setPendingCreateLobbyQueueId(ARAM_MAYHEM_QUEUE_ID)
+    if (!lcs.isConnected) {
+      await ci.launchWeGameLeagueOfLegends()
+    }
+    message.success(() => t('startup.launcher.launchAndCreateMayhemSuccess'))
+  } catch (error) {
+    void ag.setPendingCreateLobbyQueueId(null)
+    message.error(() =>
+      t('startup.launcher.failedMessage', {
+        name: t('startup.launcher.weGame'),
+        reason: (error as any).message
+      })
+    )
+  }
+}
+
 const launchItems = computed(() => {
   const arr: {
+    key: 'tcls' | 'weGame' | 'riotClient'
     name: string
     imgUrl: string
     path: string
@@ -207,6 +332,7 @@ const launchItems = computed(() => {
 
   if (cis.tclsExecutablePath) {
     arr.push({
+      key: 'tcls',
       name: t('startup.launcher.tcls'),
       imgUrl: leagueIco,
       path: cis.tclsExecutablePath,
@@ -216,16 +342,17 @@ const launchItems = computed(() => {
 
   if (cis.weGameLauncherExecutablePath) {
     arr.push({
+      key: 'weGame',
       name: t('startup.launcher.weGame'),
       imgUrl: weGameIco,
       path: cis.weGameLauncherExecutablePath,
-      launch: () =>
-        launch(ci.launchWeGameLeagueOfLegends.bind(ci), () => t('startup.launcher.weGame'))
+      launch: handleLaunchWeGame
     })
   }
 
   if (cis.officialRiotClientExecutablePath) {
     arr.push({
+      key: 'riotClient',
       name: t('startup.launcher.riotClient'),
       imgUrl: riotClient,
       path: cis.officialRiotClientExecutablePath,

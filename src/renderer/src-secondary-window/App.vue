@@ -17,7 +17,7 @@
         >
           <NIcon :size="24"><AkariLogo /></NIcon>
           <span
-            v-if="inChampSelect"
+            v-if="inChampSelect || inReadyCheck"
             class="bg-la-secondary-tab-status-dot ring-la-card absolute top-1.5 right-1.5 size-2 rounded-full ring-2"
             aria-hidden="true"
           />
@@ -58,6 +58,7 @@
       class="h-0 min-h-0 flex-1"
       @update-height="overlayContentHeight = $event"
     />
+    <ReadyCheckOverlay v-else-if="showReadyCheckOverlay" />
     <RouterView v-else v-slot="{ Component, route: currentRoute }">
       <KeepAlive>
         <component
@@ -85,6 +86,7 @@ import { NIcon, NTooltip } from 'naive-ui'
 import { computed, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
+import ReadyCheckOverlay from './components/ReadyCheckOverlay.vue'
 import SecondaryWindowOverlay from './components/SecondaryWindowOverlay.vue'
 import SecondaryWindowTitlebar from './components/SecondaryWindowTitlebar.vue'
 import { provideChampionData } from './context'
@@ -112,6 +114,7 @@ const overlayContentHeight = ref(180)
 const inChampSelect = computed(
   () => lcs.gameflow.phase === 'ChampSelect' && !lcs.champSelect.session?.isSpectating
 )
+const inReadyCheck = computed(() => lcs.gameflow.phase === 'ReadyCheck')
 
 const isOverlayMinimized = computed(
   () => windowStore.settings.attachToClient && overlayMinimized.value
@@ -119,6 +122,9 @@ const isOverlayMinimized = computed(
 
 const showChampSelectOverlay = computed(
   () => windowStore.settings.attachToClient && inChampSelect.value && route.name === 'activity'
+)
+const showReadyCheckOverlay = computed(
+  () => windowStore.settings.attachToClient && inReadyCheck.value
 )
 
 const activeTab = computed(() => {
@@ -164,19 +170,23 @@ const desiredOverlayHeight = computed(() => {
     return overlayContentHeight.value
   }
 
+  if (showReadyCheckOverlay.value) {
+    return 112
+  }
+
   return 440
 })
 
-// Auto-expand when entering ChampSelect and collapse back to the floating icon otherwise.
+// Auto-expand when entering ChampSelect or ReadyCheck and collapse back to the floating icon otherwise.
 watch(
-  [() => windowStore.settings.attachToClient, inChampSelect],
-  ([attached, champSelect]) => {
+  [() => windowStore.settings.attachToClient, () => inChampSelect.value || inReadyCheck.value],
+  ([attached, shouldExpand]) => {
     if (!attached) {
       return
     }
 
-    overlayMinimized.value = !champSelect
-    if (champSelect) {
+    overlayMinimized.value = !shouldExpand
+    if (inChampSelect.value) {
       void router.push('/activity')
     }
   },

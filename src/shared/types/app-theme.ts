@@ -1,10 +1,14 @@
 export const THEME_PALETTES = {
   classic: { light: 'light', dark: 'dark' },
+  graphite: { light: 'graphiteLight', dark: 'graphite' },
+  cyber: { light: null, dark: 'cyber' },
+  hextech: { light: 'hextechLight', dark: 'hextechDark' },
+  ocean: { light: 'oceanLight', dark: 'oceanDark' },
+  crimson: { light: 'crimsonLight', dark: 'crimsonDark' },
+  espresso: { light: 'espressoLight', dark: 'espressoDark' },
   sakura: { light: 'sakuraLight', dark: 'sakuraDark' },
   butter: { light: 'butter', dark: 'butterDark' },
   mint: { light: 'mint', dark: 'mintDark' },
-  graphite: { light: 'graphiteLight', dark: 'graphite' },
-  cyber: { light: null, dark: 'cyber' },
   aurora: { light: 'auroraLight', dark: 'aurora' }
 } as const
 

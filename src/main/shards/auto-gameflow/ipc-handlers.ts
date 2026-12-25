@@ -23,5 +23,12 @@ export class AutoGameflowIpcHandlers {
     ipc.onCall(namespace, 'setFriendsToBeInvited', (_, puuids: string[]) => {
       state.setFriendsToBeInvited(puuids)
     })
+
+    ipc.onCall(namespace, 'setPendingCreateLobbyQueueId', (_, queueId: number | null) => {
+      if (queueId === null || (typeof queueId === 'number' && Number.isInteger(queueId) && queueId > 0)) {
+        this._context.logger.info(`Pending create lobby queue ID set to: ${queueId}`)
+        state.setPendingCreateLobbyQueueId(queueId)
+      }
+    })
   }
 }

@@ -412,8 +412,21 @@ public static class AkariVoiceBridge {
     return false;
   }
 
+  private static bool IsGameMatchHwnd(IntPtr hWnd) {
+    if (hWnd == IntPtr.Zero || !IsWindow(hWnd)) return false;
+    string exe = ExeName(hWnd);
+    if (!string.IsNullOrEmpty(exe) && SkipExes.Contains(exe)) return false;
+    if (exe == "league of legends.exe") return true;
+    uint pid = PidOf(hWnd);
+    if (_gamePid != 0) return pid != 0 && pid == _gamePid;
+    return WinClass(hWnd) == "RiotWindowClass";
+  }
+
   private static bool IsGameHwndFast(IntPtr hWnd) {
     if (hWnd == IntPtr.Zero || !IsWindow(hWnd)) return false;
+    string exe = ExeName(hWnd);
+    if (!string.IsNullOrEmpty(exe) && SkipExes.Contains(exe)) return false;
+    if (exe == "league of legends.exe") return true;
     string cls = WinClass(hWnd);
     if (cls == "RiotWindowClass" || cls.StartsWith("Riot", StringComparison.Ordinal) || cls == "RCLIENT") {
       return true;
@@ -768,7 +781,7 @@ public static class AkariVoiceBridge {
           bool held = _hookPttDown != 0 || _rawPttDown != 0 || physHeld;
 
           IntPtr fg = GetForegroundWindow();
-          bool inGameCtx = _matchAlive && (IsRiotHwnd(fg) || IsOverlayHwnd(fg));
+          bool inGameCtx = _matchAlive && (IsGameMatchHwnd(fg) || IsOverlayHwnd(fg));
           bool shouldListen = _lastEmitPtt ? held : (_gameOnly ? (held && inGameCtx) : held);
 
           if (held && !shouldListen && !_dropReported) {
@@ -1145,19 +1158,33 @@ public static class AkariVoiceBridge {
       IntPtr target = new IntPtr(ParseHwnd(msg, "hwnd"));
       int[] openKeys = ParseIntArray(msg, "openKeys");
       string text = msg.ContainsKey("text") ? Convert.ToString(msg["text"]) : string.Empty;
-      if (target == IntPtr.Zero || !IsWindow(target)) {
+      if (target == IntPtr.Zero || !IsWindow(target) || !IsGameMatchHwnd(target)) {
         res["ok"] = false;
         res["focused"] = false;
         res["error"] = "no-game-window";
         return res;
       }
       bool focused = EnsureForeground(target, 350);
+      if (!focused || !IsGameMatchHwnd(GetForegroundWindow())) {
+        DropTopmost(target);
+        res["ok"] = false;
+        res["focused"] = false;
+        res["error"] = "not-in-game-foreground";
+        return res;
+      }
       ReleaseModifiers();
       Thread.Sleep(50);
       if (!string.IsNullOrEmpty(text)) {
         TapKeys(openKeys.Length > 0 ? openKeys : new int[] { 0x0D });
         Thread.Sleep(220);
         DismissImePopups();
+        if (!IsGameMatchHwnd(GetForegroundWindow())) {
+          DropTopmost(target);
+          res["ok"] = false;
+          res["focused"] = false;
+          res["error"] = "lost-game-foreground";
+          return res;
+        }
         TapKeys(new int[] { 0x11, 0x41 });
         Thread.Sleep(20);
         TapKeys(new int[] { 0x08 });

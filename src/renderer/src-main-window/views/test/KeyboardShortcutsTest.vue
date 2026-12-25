@@ -110,7 +110,9 @@
             </NButton>
             <NTag size="small" :type="registeredStatefulShortcutId ? 'success' : 'default'">
               {{
-                registeredStatefulShortcutId ? `已注册 ${registeredStatefulShortcutId}` : '未注册'
+                registeredStatefulShortcutId
+                  ? `已注册 ${formatShortcutLabel(registeredStatefulShortcutId)}`
+                  : '未注册'
               }}
             </NTag>
           </div>
@@ -215,7 +217,9 @@
               <NTag size="small" :type="event.type === 'shortcut' ? 'info' : 'success'">
                 {{ event.type }}
               </NTag>
-              <span class="event-shortcut">{{ event.shortcutId }}</span>
+              <span class="event-shortcut" :title="event.shortcutId">{{
+                event.shortcutId === '无' ? '无' : formatShortcutLabel(event.shortcutId)
+              }}</span>
               <span class="event-unified">{{ event.unifiedId }}</span>
             </div>
           </div>
@@ -237,6 +241,7 @@ import type {
   KeyboardShortcutsDebugState,
   ShortcutDetails
 } from '@shared/shards/keyboard-shortcut'
+import { formatShortcutLabel } from '@shared/utils/keyboard-shortcuts'
 import { Shield24Regular } from '@vicons/fluent'
 import { useIntervalFn } from '@vueuse/core'
 import { NAlert, NButton, NIcon, NScrollbar, NTag } from 'naive-ui'

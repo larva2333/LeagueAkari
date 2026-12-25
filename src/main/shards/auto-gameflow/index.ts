@@ -236,5 +236,7 @@ export class AutoGameflowMain implements IAkariShardInitDispose {
     this._watchLogging()
   }
 
-  async onDispose() {}
+  async onDispose() {
+    this._lobbyFlow.dispose()
+  }
 }

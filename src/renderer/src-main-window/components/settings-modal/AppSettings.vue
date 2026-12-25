@@ -201,6 +201,20 @@
             >
               {{ t('settings.app.selfUpdate.cancelUpdate') }}
             </NButton>
+            <NButton
+              v-if="externalDownloadUrl"
+              tag="a"
+              :href="externalDownloadUrl"
+              target="_blank"
+              rel="noreferrer"
+              secondary
+              size="small"
+            >
+              <template #icon>
+                <NIcon><ExternalLinkIcon /></NIcon>
+              </template>
+              {{ t('notifications.updateModal.externalDownload') }}
+            </NButton>
           </NFlex>
         </SettingsRow>
         <SettingsRow
@@ -510,12 +524,14 @@ import {
 } from '@renderer-shared/shards/window-manager/store'
 import ThemePicker from '@main-window/components/theme-picker/ThemePicker.vue'
 import { formatSeconds } from '@shared/utils/format'
+import { ExternalLink as ExternalLinkIcon } from '@vicons/tabler'
 import { useMediaQuery } from '@vueuse/core'
 import { useTranslation } from 'i18next-vue'
 import {
   NButton,
   NCollapseTransition,
   NFlex,
+  NIcon,
   NInput,
   NInputNumber,
   NPopover,
@@ -694,6 +710,8 @@ const updateHttpProxySettings = (obj: Partial<HttpProxySetting>) => {
 }
 
 const message = useMessage()
+
+const externalDownloadUrl = computed(() => sus.releaseInfo?.artifact?.downloadUrl ?? null)
 
 const handleCheckUpdates = async () => {
   const { result, reason } = await su.checkUpdates()

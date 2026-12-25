@@ -18,6 +18,15 @@ describe('voice-assistant text processor', () => {
     expect(result).toBe('我要B了，home')
   })
 
+  it('matches replacement rules case-insensitively', () => {
+    const result = applyReplacements('m M gg GG', [
+      { a: 'M', b: 'Ⓜ' },
+      { a: 'gg', b: 'good game' }
+    ])
+
+    expect(result).toBe('Ⓜ Ⓜ good game good game')
+  })
+
   it('parses replacement JSON object, object array, and tuple array formats', () => {
     expect(parseReplaceJson('{"投降":"/ff","重开":"/remake"}')).toEqual([
       { a: '投降', b: '/ff' },
@@ -41,6 +50,9 @@ describe('voice-assistant text processor', () => {
     expect(sanitizeChatMessage('打大龙打大龙')).toBe('打大龙')
     expect(formatChatPayload('集合推中', true)).toBe('/all 集合推中')
     expect(formatChatPayload('集合推中', false)).toBe('集合推中')
+    expect(formatChatPayload('/ff', true)).toBe('/ff')
+    expect(formatChatPayload('/remake', true)).toBe('/remake')
+    expect(formatChatPayload('/mute all', true)).toBe('/mute all')
   })
 
   it('parses supported hotkey expressions into virtual key codes', () => {

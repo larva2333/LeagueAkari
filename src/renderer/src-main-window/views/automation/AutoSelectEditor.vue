@@ -29,7 +29,7 @@
             :key="group.groupId"
             @click="currentGroupId = group.groupId"
           >
-            <LcuImage class="mr-2 h-4 w-4" :src="group.iconPath" />
+            <LcuImage class="mr-2 h-4 w-4" :src="resolveGroupIconPath(group)" />
             <span class="flex-1 truncate">
               {{ group.name[app.settings.locale === 'en' ? 'en' : 'zh-CN'] }}
             </span>
@@ -501,6 +501,19 @@ const visibleGroups = computed(() => {
     )
   )
 })
+
+const LEGACY_CHERRY_ICON_PATH =
+  '/lol-game-data/assets/content/src/LeagueClient/GameModeAssets/Cherry/img/game-select-icon-hover.png'
+const CHERRY_ICON_V2_PATH =
+  '/lol-game-data/assets/content/src/LeagueClient/GameModeAssets/Cherry/img/icon-v2.png'
+
+const resolveGroupIconPath = (group: { groupId: string; iconPath: string }) => {
+  if (group.groupId === 'cherry' && group.iconPath === LEGACY_CHERRY_ICON_PATH) {
+    return CHERRY_ICON_V2_PATH
+  }
+
+  return group.iconPath
+}
 
 const currentGroup = computed(() => {
   return visibleGroups.value.find((group) => group.groupId === currentGroupId.value)

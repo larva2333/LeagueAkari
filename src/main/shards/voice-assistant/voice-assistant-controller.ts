@@ -14,10 +14,7 @@ import {
   parseHotkeyToVirtualKeys,
   sanitizeChatMessage
 } from './text-processor'
-import {
-  type BridgePttEvent,
-  VoiceAssistantBridgeController
-} from './win32-bridge-controller'
+import { type BridgePttEvent, VoiceAssistantBridgeController } from './win32-bridge-controller'
 
 const CLIPBOARD_POLL_INTERVAL_MS = 80
 const STABLE_COMMIT_DELAY_MS = 350
@@ -224,9 +221,7 @@ export class VoiceAssistantController {
     overrideRules?: VoiceAssistantReplacementRule[]
   ): VoiceAssistantPreviewResult {
     const raw = String(rawText ?? '')
-    const rules = Array.isArray(overrideRules)
-      ? overrideRules
-      : this._context.settings.replacements
+    const rules = Array.isArray(overrideRules) ? overrideRules : this._context.settings.replacements
     const replaced = applyReplacements(raw, rules)
     const sanitized = sanitizeChatMessage(replaced)
     const finalMessage = formatChatPayload(replaced, this._context.settings.sendAllChat)
@@ -382,6 +377,11 @@ export class VoiceAssistantController {
   }
 
   private _startListen(event: BridgePttEvent) {
+    if (this._context.settings.gameWindowOnly && !event.inGameContext) {
+      this._setStatus('请切到游戏', 'gold')
+      return
+    }
+
     this._clearPollTimer()
     this._listenGen += 1
     this._clipSeq = event.clipSeq
@@ -504,6 +504,12 @@ export class VoiceAssistantController {
       return
     }
 
+    if (this._context.settings.gameWindowOnly && !this._fromGame) {
+      this._setStatus('请切到游戏', 'gold')
+      await this._cleanupListen()
+      return
+    }
+
     const replaced = applyReplacements(text, this._context.settings.replacements)
     runInAction(() => {
       this._context.state.setLastTexts(text, replaced)
@@ -559,7 +565,7 @@ export class VoiceAssistantController {
       if (result.ok) {
         this._setStatus(result.focused === false ? '未切回游戏' : '已发送', 'gold')
       } else {
-        this._setStatus('发送失败', 'red')
+        this._setStatus(result.focused === false ? '未切回游戏' : '发送失败', 'red')
       }
     } catch (error) {
       this._context.logger.warn('Failed to send game chat from voice assistant', error)

@@ -2,6 +2,7 @@
   <div class="h-full w-full">
     <NScrollbar class="relative h-full max-w-full">
       <div class="mx-auto flex max-w-[800px] flex-col gap-6 p-6">
+        <LuckyPoroClaimTool />
         <RewardClaimTool />
         <MissionClaimTool />
         <!-- 和 Rewards 里面重叠, 因此只需要一个就行了 -->
@@ -15,6 +16,7 @@
 import { NScrollbar } from 'naive-ui'
 
 import EventHubClaimTool from './EventHubClaimTool.vue'
+import LuckyPoroClaimTool from './LuckyPoroClaimTool.vue'
 import MissionClaimTool from './MissionClaimTool.vue'
 import RewardClaimTool from './RewardClaimTool.vue'
 </script>

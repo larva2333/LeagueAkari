@@ -160,6 +160,10 @@ export class AutoGameflowRenderer implements IAkariShardInitDispose {
     return this._ipc.call(AUTO_GAMEFLOW_MAIN_NAMESPACE, 'setFriendsToBeInvited', puuids)
   }
 
+  setPendingCreateLobbyQueueId(queueId: number | null) {
+    return this._ipc.call(AUTO_GAMEFLOW_MAIN_NAMESPACE, 'setPendingCreateLobbyQueueId', queueId)
+  }
+
   async onInit() {
     await syncAutoGameflowState(this._context)
   }

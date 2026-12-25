@@ -87,6 +87,38 @@ export class AutoGameflowActionController {
     ])
   }
 
+  async ackChampionMasteryPopups() {
+    const { leagueClient, logger } = this._context
+
+    // 确认英雄成就升级通知弹窗，无待确认项时忽略失败
+    const [ackResult, rmsUpdatesResult] = await Promise.allSettled([
+      leagueClient.api.championMastery.ackNotifications(),
+      leagueClient.api.championMastery.getRmsLevelUpUpdates()
+    ])
+
+    if (ackResult.status === 'fulfilled') {
+      logger.info('Acknowledged champion mastery notifications')
+    }
+
+    if (rmsUpdatesResult.status !== 'fulfilled') {
+      return
+    }
+
+    const updates = Array.isArray(rmsUpdatesResult.value.data) ? rmsUpdatesResult.value.data : []
+    const ids = updates
+      .map((item) => item?.id)
+      .filter((id): id is number | string => id !== undefined && id !== null)
+
+    if (ids.length === 0) {
+      return
+    }
+
+    await Promise.allSettled(
+      ids.map((id) => leagueClient.api.championMastery.dismissRmsLevelUpUpdate(id))
+    )
+    logger.info(`Dismissed ${ids.length} champion mastery level-up updates: ${ids.join(', ')}`)
+  }
+
   private async _playAgain() {
     const { leagueClient, logger } = this._context
 
@@ -105,7 +137,7 @@ export class AutoGameflowActionController {
       logger.warn(`Failed to dismiss end-of-game stats: ${formatError(error)}`)
     }
 
-    await this.ackHonorPopups()
+    await Promise.allSettled([this.ackHonorPopups(), this.ackChampionMasteryPopups()])
   }
 
   private async _reconnect() {

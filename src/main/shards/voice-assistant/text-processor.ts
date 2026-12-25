@@ -114,24 +114,33 @@ export function applyReplacements(
   }
 
   // Same position prefers longest match (e.g. "回城啊" before "回城").
-  pairs.sort((left, right) => right.a.length - left.a.length)
+  const normalizedPairs = pairs
+    .map((rule) => ({
+      sourceLength: rule.a.length,
+      needle: rule.a.toLowerCase(),
+      target: rule.b
+    }))
+    .sort((left, right) => right.sourceLength - left.sourceLength)
 
   const output: string[] = []
   let index = 0
 
   while (index < text.length) {
-    let matched: VoiceAssistantReplacementRule | null = null
+    let matched: (typeof normalizedPairs)[number] | null = null
 
-    for (const rule of pairs) {
-      if (text.startsWith(rule.a, index)) {
+    for (const rule of normalizedPairs) {
+      if (
+        index + rule.sourceLength <= text.length &&
+        text.slice(index, index + rule.sourceLength).toLowerCase() === rule.needle
+      ) {
         matched = rule
         break
       }
     }
 
     if (matched) {
-      output.push(matched.b)
-      index += matched.a.length
+      output.push(matched.target)
+      index += matched.sourceLength
     } else {
       output.push(text[index])
       index += 1
@@ -261,7 +270,11 @@ export function sanitizeChatMessage(text: string): string {
 
   const parts: string[] = []
   for (const rawLine of unified.split('\n')) {
-    const collapsed = rawLine.replace(ALL_CHAT_COMMAND_RE, '').split(/\s+/).filter(Boolean).join(' ')
+    const collapsed = rawLine
+      .replace(ALL_CHAT_COMMAND_RE, '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .join(' ')
     const cleaned = collapsed.replace(CJK_SPACE_RE, '')
     if (cleaned) {
       parts.push(cleaned)
@@ -281,6 +294,10 @@ export function formatChatPayload(text: string, sendAllChat: boolean): string {
   const sanitized = sanitizeChatMessage(text)
   if (!sanitized) {
     return ''
+  }
+
+  if (sanitized.startsWith('/')) {
+    return sanitized
   }
 
   return sendAllChat ? `/all ${sanitized}` : sanitized

@@ -117,6 +117,13 @@ const { timeLeft } = useTimeLeft(
 const respond = async (response: 'accept' | 'decline') => {
   try {
     await lc.api.matchmaking[response]()
+    if (response === 'decline') {
+      // 拒绝后立即尝试退出队列并关闭自动匹配，避免继续重新匹配
+      await lc.api.lobby.deleteSearchMatch().catch(() => {})
+      if (agfs.settings.autoMatchmakingEnabled) {
+        await agf.setAutoMatchmakingEnabled(false)
+      }
+    }
   } catch (error) {
     logger.warn(componentName, `Failed to ${response} ready check`, error)
   }

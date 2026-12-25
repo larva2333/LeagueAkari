@@ -46,7 +46,6 @@
       >
         <div class="markdown-container markdown-body" v-html="markdownHtmlText"></div>
       </NScrollbar>
-      <ContactChannels :channels="contactChannels?.channels ?? []" />
       <div v-if="notice" class="flex justify-end">
         <NButton type="primary" v-if="hasRead" @click="show = false" size="small">{{
           t('notices.modal.close')
@@ -69,11 +68,9 @@ import { useTranslation } from 'i18next-vue'
 import { NButton, NModal, NScrollbar, NTooltip } from 'naive-ui'
 import { computed, ref } from 'vue'
 
-import ContactChannels from './ContactChannels.vue'
-
 const props = defineProps<{
   notice: AkariNotice | null
-  contactChannels: AkariContactChannels | null
+  contactChannels?: AkariContactChannels | null
   hasRead: boolean
 }>()
 

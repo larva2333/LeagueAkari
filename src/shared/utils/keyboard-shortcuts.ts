@@ -96,6 +96,68 @@ export function isStandardKeyboardKeyCode(keyCode: number) {
   return STANDARD_KEYBOARD_KEY_CODES.has(keyCode)
 }
 
+export const SHORTCUT_KEY_DISPLAY_LABELS: Record<string, string> = {
+  Backspace: 'Bksp',
+  Escape: 'Esc',
+  PageUp: 'PgUp',
+  PageDown: 'PgDn',
+  PrintScreen: 'PrtSc',
+  Insert: 'Ins',
+  Delete: 'Del',
+  CapsLock: 'Caps',
+  NumLock: 'NumLk',
+  ScrollLock: 'ScrLk',
+  LeftArrow: '←',
+  UpArrow: '↑',
+  RightArrow: '→',
+  DownArrow: '↓',
+  LeftMeta: 'LWin',
+  RightMeta: 'RWin',
+  LeftShift: 'LShift',
+  RightShift: 'RShift',
+  LeftControl: 'LCtrl',
+  RightControl: 'RCtrl',
+  Control: 'Ctrl',
+  LeftAlt: 'LAlt',
+  RightAlt: 'RAlt',
+  NumpadClear: 'NumClr',
+  NumpadMultiply: 'Num*',
+  NumpadPlus: 'Num+',
+  NumpadMinus: 'Num-',
+  NumpadDot: 'Num.',
+  NumpadDivkeyIde: 'Num/',
+  Semicolon: ';',
+  Equals: '=',
+  Comma: ',',
+  Minus: '-',
+  Dot: '.',
+  ForwardSlash: '/',
+  OpenBracket: '[',
+  Backslash: '\\',
+  CloseBracket: ']',
+  Quote: "'",
+  Backtick: '`'
+}
+
+export function formatShortcutKeyLabel(keyId: string) {
+  if (keyId.startsWith('Numpad') && /^Numpad\d$/.test(keyId)) {
+    return `Num${keyId.slice(6)}`
+  }
+
+  return SHORTCUT_KEY_DISPLAY_LABELS[keyId] ?? keyId
+}
+
+export function formatShortcutLabel(shortcutId: string) {
+  if (!shortcutId) {
+    return ''
+  }
+
+  return shortcutId
+    .split('+')
+    .map((keyId) => formatShortcutKeyLabel(keyId))
+    .join('+')
+}
+
 export function isSupportedShortcutId(shortcutId: string) {
   if (!shortcutId) {
     return false

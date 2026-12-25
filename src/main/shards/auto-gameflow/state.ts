@@ -142,6 +142,11 @@ export class AutoGameflowState {
    */
   friendsToBeInvited: string[] = []
 
+  /**
+   * 启动客户端后待自动创建的房间队列 ID（如 2400 海克斯大乱斗）
+   */
+  pendingCreateLobbyQueueId: number | null = null
+
   get activityStartStatus() {
     if (!this._leagueClientData.lobby.lobby) {
       return 'unavailable'
@@ -222,6 +227,10 @@ export class AutoGameflowState {
 
   setFriendsToBeInvited(puuids: string[]) {
     this.friendsToBeInvited = puuids
+  }
+
+  setPendingCreateLobbyQueueId(queueId: number | null) {
+    this.pendingCreateLobbyQueueId = queueId
   }
 
   constructor(

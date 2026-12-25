@@ -6,69 +6,39 @@
           <div
             class="bench-current-card"
             :class="{
-              'bench-current-card-overlay': overlay,
-              'bench-current-active':
-                currentChampionId &&
-                (selectedPreviewId === currentChampionId || selectedPreviewId == null)
+              'bench-current-card-overlay': overlay
             }"
-            :style="currentTierCardStyle"
           >
             <BenchTooltip :text="currentChampionTooltip">
               <button
                 type="button"
-                class="relative m-0 shrink-0 cursor-pointer appearance-none border-0 bg-transparent p-0 disabled:cursor-default"
-                :class="overlay ? 'size-12' : 'size-9'"
+                class="relative m-0 box-border flex shrink-0 cursor-pointer appearance-none overflow-hidden rounded-none border border-solid bg-transparent p-0 disabled:cursor-default"
+                :class="[
+                  overlay ? 'aspect-square size-[50px]' : 'aspect-square size-12',
+                  currentChampionId &&
+                  (selectedPreviewId === currentChampionId || selectedPreviewId == null)
+                    ? 'border-la-link'
+                    : currentChampionId
+                      ? 'border-[#5f5e66] hover:border-[#c8aa6e]'
+                      : 'border-[#3d3d46]',
+                  currentChampionId && currentTierNumber != null && currentTierNumber >= 4
+                    ? 'opacity-85 saturate-75'
+                    : ''
+                ]"
                 :disabled="!currentChampionId"
                 :aria-label="currentChampionTooltip ?? t('activity.championBench.current')"
                 @click="currentChampionId && emit('preview', currentChampionId)"
               >
-                <ChampionIcon
-                  :champion-id="currentChampionId ?? -1"
-                  class="box-border size-full rounded-sm border border-solid"
-                  :class="[
-                    currentChampionId ? 'border-la-link' : 'border-la-line/20',
-                    currentChampionId && currentTierNumber != null && currentTierNumber >= 4
-                      ? 'opacity-80 saturate-65'
-                      : ''
-                  ]"
-                  :style="
-                    currentChampionId && currentTierNumber != null
-                      ? { borderColor: currentTierColors.color }
-                      : undefined
-                  "
-                  role="img"
-                />
+                <ChampionIcon :champion-id="currentChampionId ?? -1" class="size-full" role="img" />
                 <span
-                  v-if="currentChampionRank"
-                  class="bg-la-text/90 text-la-card pointer-events-none absolute right-0 bottom-0 rounded-xs px-0.5 text-[9px] leading-3 font-bold tabular-nums"
-                  :style="
-                    currentTierNumber != null
-                      ? {
-                          backgroundColor: currentTierColors.color,
-                          color: currentTierColors.badgeTextColor
-                        }
-                      : undefined
-                  "
-                  aria-hidden="true"
+                  v-if="currentChampionGrade"
+                  class="pointer-events-none absolute right-0 bottom-0 px-1 py-px text-[10px] leading-tight font-bold text-white tabular-nums"
+                  :style="currentTierBadgeStyle"
                 >
-                  #{{ currentChampionRank }}
+                  {{ currentChampionGrade }}
                 </span>
               </button>
             </BenchTooltip>
-
-            <div
-              class="flex h-4.5 cursor-pointer items-center justify-center tabular-nums"
-              @click="currentChampionId && emit('preview', currentChampionId)"
-            >
-              <span
-                v-if="currentChampionGrade"
-                class="rounded-xs px-1.5 py-0.5 text-[11px] leading-none font-extrabold"
-                :style="currentTierBadgeStyle"
-              >
-                {{ currentChampionGrade }}
-              </span>
-              <span v-else class="text-la-fg/45 text-[10px]">--</span>
-            </div>
           </div>
         </NSpin>
 
@@ -78,7 +48,7 @@
           class="flex min-w-0 flex-1"
           :class="
             overlay
-              ? 'flex-row items-start gap-2 overflow-x-auto pb-0.5'
+              ? 'flex-row flex-wrap items-start gap-2'
               : subset.length && champions.length
                 ? 'flex-col gap-y-2'
                 : 'flex-col gap-y-0'
@@ -110,10 +80,7 @@
 import SettingsSection from '@renderer-shared/components/settings-navigation/SettingsSection.vue'
 import ChampionIcon from '@renderer-shared/components/widgets/ChampionIcon.vue'
 import { useAkariResourceProvider } from '@renderer-shared/providers/akari-resource'
-import {
-  getTierCardStyle,
-  useTierTheme
-} from '@secondary-window/components/champion-statistics/theme'
+import { useTierTheme } from '@secondary-window/components/champion-statistics/theme'
 import type { OpggChampionDataMode } from '@shared/types/opgg'
 import { useTranslation } from 'i18next-vue'
 import { NSpin } from 'naive-ui'
@@ -159,22 +126,19 @@ const { getTierColors } = useTierTheme()
 const currentTierNumber = computed(() => parseGradeTier(currentChampionGrade))
 const currentTierColors = computed(() => getTierColors(currentTierNumber.value))
 
-const currentTierCardStyle = computed(() => {
-  if (!currentChampionId) {
-    return undefined
-  }
-
-  return getTierCardStyle(currentTierNumber.value, currentTierColors.value.color)
-})
-
 const currentTierBadgeStyle = computed(() => {
   if (currentTierNumber.value == null) {
-    return undefined
+    return {
+      backgroundColor: '#0a1018cc',
+      color: '#ffffff',
+      textShadow: '0 1px 2px rgba(0, 0, 0, 0.45)'
+    }
   }
 
   return {
     backgroundColor: currentTierColors.value.color,
-    color: currentTierColors.value.badgeTextColor
+    color: '#ffffff',
+    textShadow: '0 1px 2px rgba(0, 0, 0, 0.45)'
   }
 })
 
@@ -239,16 +203,11 @@ const currentChampionTooltip = computed(() => {
 }
 
 .bench-current-card {
-  @apply border-la-line/20 bg-la-card/85 box-border flex w-12 shrink-0 flex-col items-center gap-0.5 rounded border border-solid px-0.5 py-1 transition-colors;
+  @apply box-border flex w-fit shrink-0 flex-col items-center transition-colors;
 }
 
 .bench-current-card-overlay {
-  @apply w-15 gap-0.5 py-1;
-}
-
-.bench-current-active {
-  outline: 2px solid var(--la-color-link);
-  outline-offset: -1px;
+  @apply p-0;
 }
 
 .bench-divider {

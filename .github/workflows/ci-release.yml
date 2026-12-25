@@ -226,6 +226,12 @@ jobs:
           echo "should_publish=true" >> "$GITHUB_OUTPUT"
           echo "Publishing CI release for current ${CI_RELEASE_BRANCH} HEAD ${GITHUB_SHA}"
 
+      - name: Checkout repository for tag notes
+        if: steps.release_eligibility.outputs.should_publish == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - name: Download build artifacts
         if: steps.release_eligibility.outputs.should_publish == 'true'
         uses: actions/download-artifact@v8
@@ -255,14 +261,35 @@ jobs:
               echo "prerelease=true"
               echo "make_latest=false"
               echo "generate_notes=false"
+              echo "body_path="
             } >> "$GITHUB_OUTPUT"
           else
+            tag_notes="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME" | sed -e 's/\r$//')"
+            trimmed_notes="$(printf '%s' "$tag_notes" | sed -e '/^[[:space:]]*$/d')"
+            placeholder="Release ${GITHUB_REF_NAME}"
+
+            if [ -n "$trimmed_notes" ] && [ "$trimmed_notes" != "$placeholder" ]; then
+              printf '%s\n' "$tag_notes" > release-notes.md
+            else
+              prev_tag="$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+              {
+                echo "### 更新内容"
+                echo ""
+                if [ -n "$prev_tag" ]; then
+                  git log --no-merges --format='- %s' "${prev_tag}..${GITHUB_REF_NAME}"
+                else
+                  git log --no-merges -n 20 --format='- %s' "${GITHUB_REF_NAME}"
+                fi
+              } > release-notes.md
+            fi
+
             {
               echo "tag=${GITHUB_REF_NAME}"
               echo "name=League Akari ${GITHUB_REF_NAME}"
               echo "prerelease=false"
               echo "make_latest=true"
-              echo "generate_notes=true"
+              echo "generate_notes=false"
+              echo "body_path=release-notes.md"
             } >> "$GITHUB_OUTPUT"
           fi
 
@@ -272,6 +299,7 @@ jobs:
         with:
           tag_name: ${{ steps.release_metadata.outputs.tag }}
           name: ${{ steps.release_metadata.outputs.name }}
+          body_path: ${{ steps.release_metadata.outputs.body_path }}
           target_commitish: ${{ github.sha }}
           prerelease: ${{ steps.release_metadata.outputs.prerelease }}
           make_latest: ${{ steps.release_metadata.outputs.make_latest }}

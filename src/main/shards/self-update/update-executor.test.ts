@@ -2,8 +2,12 @@ import type { SelfUpdateReleaseInfo } from '@shared/shards/self-update'
 import cp from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { Readable } from 'node:stream'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+const testPathRoot = path.join(os.tmpdir(), 'league-akari-test')
 
 import { SELF_UPDATE_MAIN_NAMESPACE, type SelfUpdateMainContext } from './context'
 import { SelfUpdateSettings, SelfUpdateState } from './state'
@@ -16,11 +20,11 @@ import {
 vi.mock('electron', async () => {
   const os = await import('node:os')
   const path = await import('node:path')
-  const testPathRoot = path.join(os.tmpdir(), 'league-akari-test')
+  const root = path.join(os.tmpdir(), 'league-akari-test')
 
   return {
     app: {
-      getPath: (name: string) => path.join(testPathRoot, name),
+      getPath: (name: string) => path.join(root, name),
       getVersion: () => '1.0.0',
       isPackaged: false
     },
@@ -104,6 +108,7 @@ function createContext(httpClient: SelfUpdateMainContext['httpClient']): SelfUpd
 describe('SelfUpdateExecutor', () => {
   beforeEach(() => {
     vi.restoreAllMocks()
+    fs.rmSync(testPathRoot, { recursive: true, force: true })
   })
 
   test('aborts an in-flight update request when cancelled before the response arrives', async () => {
@@ -126,7 +131,9 @@ describe('SelfUpdateExecutor', () => {
     const started = executor.start(createRelease())
 
     expect(context.state.updateProgressInfo?.phase).toBe('downloading')
-    expect(signal).toBeDefined()
+    await vi.waitFor(() => {
+      expect(signal).toBeDefined()
+    })
 
     executor.cancel()
 
@@ -274,5 +281,164 @@ describe('SelfUpdateExecutor', () => {
     expect(get.mock.calls[1][0]).toBe(`${GITHUB_DOWNLOAD_PROXY_PREFIXES[0]}${githubUrl}`)
     expect(get.mock.calls[2][0]).toBe(`${GITHUB_DOWNLOAD_PROXY_PREFIXES[1]}${githubUrl}`)
     expect(context.state.updateProgressInfo?.phase).toBe('waiting-for-restart')
+  })
+
+  test('reuses an already downloaded verified archive without re-downloading', async () => {
+    vi.spyOn(fs.promises, 'copyFile').mockResolvedValue(undefined)
+    const payload = 'already downloaded archive'
+    const sha256 = createHash('sha256').update(payload).digest('hex')
+    const downloadDir = path.join(testPathRoot, 'userData', 'NewUpdates')
+    const archivePath = path.join(downloadDir, 'LeagueAkari-2.0.0-win.7z')
+    fs.mkdirSync(downloadDir, { recursive: true })
+    fs.writeFileSync(archivePath, payload)
+
+    const get = vi.fn()
+    const httpClient = { get, defaults: {} } as unknown as SelfUpdateMainContext['httpClient']
+    const context = createContext(httpClient)
+    const executor = new SelfUpdateExecutor(context)
+    const release = createRelease()
+    release.artifact!.size = payload.length
+    release.artifact!.sha256 = sha256
+
+    await expect(executor.start(release)).resolves.toEqual({ result: 'ok' })
+    expect(get).not.toHaveBeenCalled()
+    expect(context.state.updateProgressInfo?.phase).toBe('waiting-for-restart')
+  })
+
+  test('resumes download from a partial file using Range and promotes after sha256 verification', async () => {
+    vi.spyOn(fs.promises, 'copyFile').mockResolvedValue(undefined)
+    const firstPart = 'hello '
+    const secondPart = 'resumed world!'
+    const fullPayload = firstPart + secondPart
+    const sha256 = createHash('sha256').update(fullPayload).digest('hex')
+    const downloadDir = path.join(testPathRoot, 'userData', 'NewUpdates')
+    const archivePath = path.join(downloadDir, 'LeagueAkari-2.0.0-win.7z')
+    const partialPath = `${archivePath}.part`
+    fs.mkdirSync(downloadDir, { recursive: true })
+    fs.writeFileSync(partialPath, firstPart)
+
+    const get = vi.fn(async (_url: string, _options?: { headers?: Record<string, string> }) => ({
+      status: 206,
+      data: Readable.from([secondPart]),
+      headers: {
+        'content-length': String(secondPart.length),
+        'content-range': `bytes ${firstPart.length}-${fullPayload.length - 1}/${fullPayload.length}`,
+        'content-type': 'application/octet-stream'
+      }
+    }))
+
+    const httpClient = { get, defaults: {} } as unknown as SelfUpdateMainContext['httpClient']
+    const context = createContext(httpClient)
+    const executor = new SelfUpdateExecutor(context)
+    const release = createRelease()
+    release.artifact!.size = fullPayload.length
+    release.artifact!.sha256 = sha256
+
+    await expect(executor.start(release)).resolves.toEqual({ result: 'ok' })
+    expect(get).toHaveBeenCalledWith(
+      release.artifact!.downloadUrl,
+      expect.objectContaining({
+        headers: { Range: `bytes=${firstPart.length}-` }
+      })
+    )
+    expect(fs.existsSync(partialPath)).toBe(false)
+    expect(fs.readFileSync(archivePath, 'utf8')).toBe(fullPayload)
+    expect(context.state.updateProgressInfo?.phase).toBe('waiting-for-restart')
+  })
+
+  test('overwrites partial file when server responds with 200 instead of 206', async () => {
+    vi.spyOn(fs.promises, 'copyFile').mockResolvedValue(undefined)
+    const fullPayload = 'fresh full download'
+    const downloadDir = path.join(testPathRoot, 'userData', 'NewUpdates')
+    const archivePath = path.join(downloadDir, 'LeagueAkari-2.0.0-win.7z')
+    const partialPath = `${archivePath}.part`
+    fs.mkdirSync(downloadDir, { recursive: true })
+    fs.writeFileSync(partialPath, 'stale')
+
+    const get = vi.fn(async () => ({
+      status: 200,
+      data: Readable.from([fullPayload]),
+      headers: {
+        'content-length': String(fullPayload.length),
+        'content-type': 'application/octet-stream'
+      }
+    }))
+
+    const httpClient = { get, defaults: {} } as unknown as SelfUpdateMainContext['httpClient']
+    const context = createContext(httpClient)
+    const executor = new SelfUpdateExecutor(context)
+    const release = createRelease()
+    release.artifact!.size = fullPayload.length
+
+    await expect(executor.start(release)).resolves.toEqual({ result: 'ok' })
+    expect(fs.existsSync(partialPath)).toBe(false)
+    expect(fs.readFileSync(archivePath, 'utf8')).toBe(fullPayload)
+  })
+
+  test('preserves partial file on stream failure and on quit cancellation', async () => {
+    const downloadDir = path.join(testPathRoot, 'userData', 'NewUpdates')
+    const partialPath = path.join(downloadDir, 'LeagueAkari-2.0.0-win.7z.part')
+    let pushed = false
+    const failingStream = new Readable({
+      read() {
+        if (!pushed) {
+          pushed = true
+          this.push('partial-data')
+          setTimeout(() => this.destroy(new Error('network reset')), 10)
+        }
+      }
+    })
+
+    const get = vi.fn(async () => ({
+      status: 200,
+      data: failingStream,
+      headers: { 'content-length': '100', 'content-type': 'application/octet-stream' }
+    }))
+
+    const httpClient = { get, defaults: {} } as unknown as SelfUpdateMainContext['httpClient']
+    const context = createContext(httpClient)
+    const executor = new SelfUpdateExecutor(context)
+
+    await expect(executor.start(createRelease())).resolves.toMatchObject({ result: 'failed' })
+    expect(fs.existsSync(partialPath)).toBe(true)
+    expect(fs.readFileSync(partialPath, 'utf8')).toBe('partial-data')
+  })
+
+  test('keeps partial file on cancelIfNotWaitingForRestart and deletes on explicit cancel', async () => {
+    const downloadDir = path.join(testPathRoot, 'userData', 'NewUpdates')
+    const partialPath = path.join(downloadDir, 'LeagueAkari-2.0.0-win.7z.part')
+    fs.mkdirSync(downloadDir, { recursive: true })
+    fs.writeFileSync(partialPath, 'keep-me')
+
+    const makeStream = () =>
+      new Readable({
+        read() {}
+      })
+
+    const get = vi.fn(async () => ({
+      status: 206,
+      data: makeStream(),
+      headers: {
+        'content-length': '93',
+        'content-range': 'bytes 7-99/100',
+        'content-type': 'application/octet-stream'
+      }
+    }))
+
+    const httpClient = { get, defaults: {} } as unknown as SelfUpdateMainContext['httpClient']
+    const context = createContext(httpClient)
+    const executor = new SelfUpdateExecutor(context)
+
+    const firstStart = executor.start(createRelease())
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    executor.cancelIfNotWaitingForRestart()
+    await expect(firstStart).resolves.toEqual({ result: 'ok' })
+    expect(fs.existsSync(partialPath)).toBe(true)
+
+    const secondStart = executor.start(createRelease())
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    executor.cancel()
+    await expect(secondStart).resolves.toEqual({ result: 'ok' })
+    expect(fs.existsSync(partialPath)).toBe(false)
   })
 })

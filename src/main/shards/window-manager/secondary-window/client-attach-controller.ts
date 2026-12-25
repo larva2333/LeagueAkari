@@ -13,6 +13,7 @@ export type OverlayMode = 'minimized' | 'collapsed' | 'expanded'
 const OVERLAY_POLL_INTERVAL_MS = 16
 const CLIENT_PID_REFRESH_INTERVAL_MS = 1500
 const UNFOCUSED_HIDE_DELAY_MS = 120
+const MODE_SWITCH_REVEAL_DELAY_MS = 48
 const LEAGUE_CLIENT_UX_PROCESS_NAME = 'LeagueClientUx.exe'
 
 const OVERLAY_MINIMIZED_SIZE = 44
@@ -142,6 +143,7 @@ export interface SecondaryClientAttachControllerOptions {
 
 export class SecondaryClientAttachController {
   private _pollTimer: NodeJS.Timeout | null = null
+  private _resizeRevealTimer: NodeJS.Timeout | null = null
   private _active = false
   private _savedNormalBounds: Rectangle | null = null
   private _lastAppliedBounds: Rectangle | null = null
@@ -194,6 +196,7 @@ export class SecondaryClientAttachController {
       clearInterval(this._pollTimer)
       this._pollTimer = null
     }
+    this._clearResizeRevealTimer()
 
     if (!this._active) {
       return
@@ -236,14 +239,37 @@ export class SecondaryClientAttachController {
       return
     }
 
+    const previousMode = this._layout.mode
     this._layout = { mode: nextMode, preferredHeight: nextHeight }
-    if (this._active) {
+    if (!this._active) {
+      return
+    }
+
+    const win = this._options.getWindow()
+    if (previousMode !== nextMode && win && !win.isDestroyed() && win.isVisible()) {
+      // 展开与最小化图标之间切换尺寸时，先隐去旧帧再缩窗，等渲染进程提交新帧后恢复透明度，避免 DWM 闪白或撕裂。
+      this._clearResizeRevealTimer()
+      win.setOpacity(0)
       this._sync()
+      this._resizeRevealTimer = setTimeout(() => {
+        this._resizeRevealTimer = null
+        this.syncOpacity()
+      }, MODE_SWITCH_REVEAL_DELAY_MS)
+      return
+    }
+
+    this._sync()
+  }
+
+  private _clearResizeRevealTimer() {
+    if (this._resizeRevealTimer) {
+      clearTimeout(this._resizeRevealTimer)
+      this._resizeRevealTimer = null
     }
   }
 
   syncOpacity() {
-    if (!this._active) {
+    if (!this._active || this._resizeRevealTimer) {
       return
     }
 

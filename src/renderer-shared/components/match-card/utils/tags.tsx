@@ -13,10 +13,62 @@ function times(label: string, count: number, t: TFunction) {
   return t('matchCard.tags.times', { label, count: Math.round(count) })
 }
 
+export type PlayerTagKind =
+  | 'penta'
+  | 'quadra'
+  | 'triple'
+  | 'double'
+  | 'dive'
+  | 'under'
+  | 'damage'
+  | 'taken'
+  | 'heal'
+  | 'tower'
+  | 'shield'
+  | 'solo'
+  | 'gold'
+  | 'damageGoldEfficiency'
+  | 'cs'
+  | 'csAdvantage'
+  | 'kills'
+  | 'kp'
+  | 'knockUp'
+  | 'cc'
+
+export const PLAYER_TAG_DISPLAY_ORDER: readonly PlayerTagKind[] = [
+  'damage',
+  'damageGoldEfficiency',
+  'kp',
+  'gold',
+  'kills',
+  'penta',
+  'quadra',
+  'triple',
+  'double',
+  'solo',
+  'tower',
+  'dive',
+  'under',
+  'cc',
+  'knockUp',
+  'heal',
+  'shield',
+  'taken',
+  'csAdvantage',
+  'cs'
+]
+
+const PLAYER_TAG_ORDER_INDEX = new Map<PlayerTagKind, number>(
+  PLAYER_TAG_DISPLAY_ORDER.map((kind, index) => [kind, index])
+)
+
 export interface PlayerTag {
+  kind: PlayerTagKind
   label: string
   color: string
   textColor: string
+  isBest?: boolean
+  count?: number
   content?: string | (() => VNodeChild)
   priority?: number
 }
@@ -49,37 +101,45 @@ function computeMultikillTags({ participant }: TagContext, t: TFunction): Player
 
   if (streakKills.penta) {
     tags.push({
+      kind: 'penta',
       label: `${times(t('matchCard.tags.multiKill.penta'), streakKills.penta, t)}`,
       color: theme.bg,
       textColor: theme.text,
-      priority: 20000
+      count: streakKills.penta > 1 ? Math.round(streakKills.penta) : undefined,
+      priority: 20000 + streakKills.penta
     })
   }
 
   if (streakKills.quadra) {
     tags.push({
+      kind: 'quadra',
       label: `${times(t('matchCard.tags.multiKill.quadra'), streakKills.quadra, t)}`,
       color: theme.bg,
       textColor: theme.text,
-      priority: 1300
+      count: streakKills.quadra > 1 ? Math.round(streakKills.quadra) : undefined,
+      priority: 19500 + streakKills.quadra
     })
   }
 
   if (streakKills.triple) {
     tags.push({
+      kind: 'triple',
       label: `${times(t('matchCard.tags.multiKill.triple'), streakKills.triple, t)}`,
       color: theme.bg,
       textColor: theme.text,
-      priority: 300 + streakKills.triple * 15
+      count: streakKills.triple > 1 ? Math.round(streakKills.triple) : undefined,
+      priority: 19000 + streakKills.triple
     })
   }
 
   if (streakKills.double) {
     tags.push({
+      kind: 'double',
       label: `${times(t('matchCard.tags.multiKill.double'), streakKills.double, t)}`,
       color: theme.bg,
       textColor: theme.text,
-      priority: 100 + streakKills.double * 10
+      count: streakKills.double > 1 ? Math.round(streakKills.double) : undefined,
+      priority: 18500 + streakKills.double
     })
   }
 
@@ -92,6 +152,8 @@ function computeDamageTags({ participant, team, teams }: TagContext, t: TFunctio
   if (participant.totalDamageDealtToChampions === teams.allTeamStats.maxDamageDealtToChampions) {
     return [
       {
+        kind: 'damage',
+        isBest: true,
         label: t('matchCard.tags.damage.bestLabel'),
         color: 'bg-red-800 dark:bg-red-800',
         textColor: 'text-white',
@@ -108,6 +170,7 @@ function computeDamageTags({ participant, team, teams }: TagContext, t: TFunctio
   } else if (participant.totalDamageDealtToChampions === team.maxDamageDealtToChampions) {
     return [
       {
+        kind: 'damage',
         label: t('matchCard.tags.damage.teamLabel'),
         color: 'bg-red-700 dark:bg-red-700',
         textColor: 'text-white',
@@ -132,6 +195,8 @@ function computeTakenTags({ participant, team, teams }: TagContext, t: TFunction
   if (participant.totalDamageTaken === teams.allTeamStats.maxDamageTaken) {
     return [
       {
+        kind: 'taken',
+        isBest: true,
         label: t('matchCard.tags.taken.bestLabel'),
         color: 'bg-slate-700 dark:bg-slate-700',
         textColor: 'text-white',
@@ -145,6 +210,7 @@ function computeTakenTags({ participant, team, teams }: TagContext, t: TFunction
   } else if (participant.totalDamageTaken === team.maxDamageTaken) {
     return [
       {
+        kind: 'taken',
         label: t('matchCard.tags.taken.teamLabel'),
         color: 'bg-slate-600 dark:bg-slate-600',
         textColor: 'text-white',
@@ -166,6 +232,8 @@ function computeHealTags({ participant, team, teams }: TagContext, t: TFunction)
   if (participant.totalHeal === teams.allTeamStats.maxHeal) {
     return [
       {
+        kind: 'heal',
+        isBest: true,
         label: t('matchCard.tags.heal.bestLabel'),
         color: 'bg-emerald-700 dark:bg-emerald-800',
         textColor: 'text-white',
@@ -179,6 +247,7 @@ function computeHealTags({ participant, team, teams }: TagContext, t: TFunction)
   } else if (participant.totalHeal === team.maxHeal) {
     return [
       {
+        kind: 'heal',
         label: t('matchCard.tags.heal.teamLabel'),
         color: 'bg-emerald-600 dark:bg-emerald-700',
         textColor: 'text-white',
@@ -199,6 +268,8 @@ function computeTowerTags({ participant, team, teams }: TagContext, t: TFunction
   if (participant.totalDamageToTowers === teams.allTeamStats.maxDamageToTowers) {
     return [
       {
+        kind: 'tower',
+        isBest: true,
         label: t('matchCard.tags.tower.bestLabel'),
         color: 'bg-stone-700 dark:bg-stone-600',
         textColor: 'text-white',
@@ -215,6 +286,7 @@ function computeTowerTags({ participant, team, teams }: TagContext, t: TFunction
   } else if (participant.totalDamageToTowers === team.maxDamageToTowers) {
     return [
       {
+        kind: 'tower',
         label: t('matchCard.tags.tower.teamLabel'),
         color: 'bg-stone-600 dark:bg-stone-500',
         textColor: 'text-white',
@@ -240,6 +312,8 @@ function computeShieldTags({ participant, team, teams }: TagContext, t: TFunctio
   ) {
     return [
       {
+        kind: 'shield',
+        isBest: true,
         label: t('matchCard.tags.shield.bestLabel'),
         color: 'bg-sky-700 dark:bg-sky-800',
         textColor: 'text-white',
@@ -257,6 +331,7 @@ function computeShieldTags({ participant, team, teams }: TagContext, t: TFunctio
   } else if (participant.totalDamageShieldedOnTeammates === team.maxDamageShieldedOnTeammates) {
     return [
       {
+        kind: 'shield',
         label: t('matchCard.tags.shield.teamLabel'),
         color: 'bg-sky-600 dark:bg-sky-700',
         textColor: 'text-white',
@@ -279,13 +354,15 @@ function computeSoloTags({ participant }: TagContext, t: TFunction): PlayerTag[]
   if (participant.soloKills && participant.soloKills >= 2) {
     return [
       {
+        kind: 'solo',
         label: `${times(t('matchCard.tags.solo.label'), participant.soloKills, t)}`,
         color: 'bg-indigo-700 dark:bg-indigo-800',
         textColor: 'text-white',
+        count: Math.round(participant.soloKills),
         content: t('matchCard.tags.solo.content', {
           value: participant.soloKills.toLocaleString()
         }),
-        priority: 1700
+        priority: 17500
       }
     ]
   }
@@ -298,6 +375,8 @@ function computeGoldTags({ participant, team, teams }: TagContext, t: TFunction)
   if (participant.goldEarned === teams.allTeamStats.maxGoldEarned) {
     return [
       {
+        kind: 'gold',
+        isBest: true,
         label: t('matchCard.tags.gold.bestLabel'),
         color: 'bg-amber-700 dark:bg-amber-800',
         textColor: 'text-white',
@@ -311,6 +390,7 @@ function computeGoldTags({ participant, team, teams }: TagContext, t: TFunction)
   } else if (participant.goldEarned === team.maxGoldEarned) {
     return [
       {
+        kind: 'gold',
         label: t('matchCard.tags.gold.teamLabel'),
         color: 'bg-amber-600 dark:bg-amber-700',
         textColor: 'text-white',
@@ -329,6 +409,8 @@ function computeCsTags({ participant, teams }: TagContext, t: TFunction): Player
   if (participant.cs && participant.cs === teams.allTeamStats.maxCs) {
     return [
       {
+        kind: 'cs',
+        isBest: true,
         label: t('matchCard.tags.cs.bestLabel'),
         color: 'bg-orange-700 dark:bg-orange-800',
         textColor: 'text-white',
@@ -346,6 +428,7 @@ function computeCsAdvantageTags({ participant }: TagContext, t: TFunction): Play
   if (participant.maxCsAdvantageOnLaneOpponent && participant.maxCsAdvantageOnLaneOpponent >= 40) {
     return [
       {
+        kind: 'csAdvantage',
         label: times(
           t('matchCard.tags.csAdvantage.label'),
           participant.maxCsAdvantageOnLaneOpponent,
@@ -353,6 +436,7 @@ function computeCsAdvantageTags({ participant }: TagContext, t: TFunction): Play
         ),
         color: 'bg-amber-600 dark:bg-amber-700',
         textColor: 'text-white',
+        count: Math.round(participant.maxCsAdvantageOnLaneOpponent),
         content: t('matchCard.tags.csAdvantage.content', {
           value: Math.round(participant.maxCsAdvantageOnLaneOpponent).toLocaleString()
         }),
@@ -369,25 +453,28 @@ function computeKillsTags({ participant, team, teams }: TagContext, t: TFunction
   if (participant.kills === teams.allTeamStats.maxKills) {
     return [
       {
+        kind: 'kills',
+        isBest: true,
         label: t('matchCard.tags.kills.bestLabel'),
         color: 'bg-violet-700 dark:bg-violet-800',
         textColor: 'text-white',
         content: t('matchCard.tags.kills.bestContent', {
           value: participant.kills.toLocaleString()
         }),
-        priority: 1200
+        priority: 21000
       }
     ]
   } else if (participant.kills === team.maxKills) {
     return [
       {
+        kind: 'kills',
         label: t('matchCard.tags.kills.teamLabel'),
         color: 'bg-violet-600 dark:bg-violet-700',
         textColor: 'text-white',
         content: t('matchCard.tags.kills.teamContent', {
           value: participant.kills.toLocaleString()
         }),
-        priority: 1150
+        priority: 20900
       }
     ]
   }
@@ -400,6 +487,8 @@ function computeKpTags({ participant, team, teams }: TagContext, t: TFunction): 
   if (participant.killParticipation === teams.allTeamStats.maxKillParticipation) {
     return [
       {
+        kind: 'kp',
+        isBest: true,
         label: t('matchCard.tags.kp.bestLabel'),
         color: 'bg-cyan-700 dark:bg-cyan-800',
         textColor: 'text-white',
@@ -412,6 +501,7 @@ function computeKpTags({ participant, team, teams }: TagContext, t: TFunction): 
   } else if (participant.killParticipation === team.maxKillParticipation) {
     return [
       {
+        kind: 'kp',
         label: t('matchCard.tags.kp.teamLabel'),
         color: 'bg-cyan-600 dark:bg-cyan-700',
         textColor: 'text-white',
@@ -431,9 +521,11 @@ function computedKnockUpTags({ participant }: TagContext, t: TFunction): PlayerT
   if (participant.knockEnemyIntoTeamAndKill >= 6) {
     return [
       {
+        kind: 'knockUp',
         label: times(t('matchCard.tags.knockUp.label'), participant.knockEnemyIntoTeamAndKill, t),
         color: 'bg-purple-700 dark:bg-purple-800',
         textColor: 'text-white',
+        count: Math.round(participant.knockEnemyIntoTeamAndKill),
         content: t('matchCard.tags.knockUp.content', {
           value: participant.knockEnemyIntoTeamAndKill.toLocaleString()
         }),
@@ -450,6 +542,8 @@ function computeCcTags({ participant, team, teams }: TagContext, t: TFunction): 
   if (participant.timeCCingOthers === teams.allTeamStats.maxTimeCCingOthers) {
     return [
       {
+        kind: 'cc',
+        isBest: true,
         label: t('matchCard.tags.cc.bestLabel'),
         color: 'bg-fuchsia-700 dark:bg-fuchsia-800',
         textColor: 'text-white',
@@ -462,6 +556,7 @@ function computeCcTags({ participant, team, teams }: TagContext, t: TFunction): 
   } else if (participant.timeCCingOthers === team.maxTimeCCingOthers) {
     return [
       {
+        kind: 'cc',
         label: t('matchCard.tags.cc.teamLabel'),
         color: 'bg-fuchsia-600 dark:bg-fuchsia-700',
         textColor: 'text-white',
@@ -487,6 +582,8 @@ function computeDamageGoldEfficiencyTags(
   if (participant.damageGoldEfficiency === teams.allTeamStats.maxDamageGoldEfficiency) {
     return [
       {
+        kind: 'damageGoldEfficiency',
+        isBest: true,
         label: t('matchCard.tags.damageGoldEfficiency.bestLabel'),
         color: 'bg-lime-700 dark:bg-lime-800',
         textColor: 'text-white',
@@ -499,6 +596,7 @@ function computeDamageGoldEfficiencyTags(
   if (participant.damageGoldEfficiency === team.maxDamageGoldEfficiency) {
     return [
       {
+        kind: 'damageGoldEfficiency',
         label: t('matchCard.tags.damageGoldEfficiency.teamLabel'),
         color: 'bg-lime-600 dark:bg-lime-700',
         textColor: 'text-white',
@@ -526,9 +624,14 @@ function computeTowerKillTags({ participant, basicInfo }: TagContext, t: TFuncti
     participant.killsNearEnemyTurret >= durationMinutes / nearEnemyTurretThreshold
   ) {
     tags.push({
+      kind: 'dive',
       label: times(t('matchCard.tags.towerKill.diveLabel'), participant.killsNearEnemyTurret, t),
       color: 'bg-rose-600 dark:bg-rose-700',
       textColor: 'text-white',
+      count:
+        participant.killsNearEnemyTurret > 1
+          ? Math.round(participant.killsNearEnemyTurret)
+          : undefined,
       content: t('matchCard.tags.towerKill.diveContent', {
         value: participant.killsNearEnemyTurret.toLocaleString()
       }),
@@ -541,9 +644,14 @@ function computeTowerKillTags({ participant, basicInfo }: TagContext, t: TFuncti
     participant.killsUnderOwnTurret >= durationMinutes / underOwnTurretThreshold
   ) {
     tags.push({
+      kind: 'under',
       label: times(t('matchCard.tags.towerKill.underLabel'), participant.killsUnderOwnTurret, t),
       color: 'bg-stone-500 dark:bg-stone-600',
       textColor: 'text-white',
+      count:
+        participant.killsUnderOwnTurret > 1
+          ? Math.round(participant.killsUnderOwnTurret)
+          : undefined,
       content: t('matchCard.tags.towerKill.underContent', {
         value: participant.killsUnderOwnTurret.toLocaleString()
       }),
@@ -587,6 +695,18 @@ export function usePlayerTags() {
       ...computeCcTags(context, t)
     ]
 
-    return tags.sort((a, b) => (b.priority || 0) - (a.priority || 0))
+    return tags.sort((a, b) => {
+      const orderA = PLAYER_TAG_ORDER_INDEX.get(a.kind) ?? Number.MAX_SAFE_INTEGER
+      const orderB = PLAYER_TAG_ORDER_INDEX.get(b.kind) ?? Number.MAX_SAFE_INTEGER
+      if (orderA !== orderB) {
+        return orderA - orderB
+      }
+
+      if (Boolean(a.isBest) !== Boolean(b.isBest)) {
+        return a.isBest ? -1 : 1
+      }
+
+      return (b.priority || 0) - (a.priority || 0)
+    })
   })
 }

@@ -18,6 +18,7 @@
         ref="trigger"
         type="button"
         class="skin-face"
+        :class="{ 'skin-face-compact': compact }"
         :aria-label="selectedChroma ? `${skin.name} · ${selectedChroma.name}` : skin.name"
         :aria-pressed="selected"
         :aria-expanded="skin.chromas.length ? open : undefined"
@@ -88,12 +89,13 @@ import { computed, nextTick, useTemplateRef } from 'vue'
 import SkinScrollRow from './SkinScrollRow.vue'
 import type { SkinOption } from './types'
 
-const { skin, selectedId, disabled, open } = defineProps<{
+const { skin, selectedId, disabled, open, compact } = defineProps<{
   skin: SkinOption
   selectedId?: number
   disabled?: boolean
   open: boolean
   maxWidth: number
+  compact?: boolean
 }>()
 const emit = defineEmits<{ select: [id: number]; 'update:open': [open: boolean] }>()
 
@@ -155,6 +157,11 @@ const handleMenuBlur = (event: FocusEvent) => {
 .skin-face {
   width: 64px;
   height: 46px;
+}
+
+.skin-face-compact {
+  width: 68px;
+  height: 48px;
 }
 
 .skin-face::after {

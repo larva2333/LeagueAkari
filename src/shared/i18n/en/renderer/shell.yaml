@@ -143,6 +143,7 @@ titlebar:
     secondaryWindow: $t(settings.multiWindow.secondaryWindow.title)
     voiceAssistant: Voice Assistant Overlay
     backgroundTasks: Background Tasks
+    theme: Theme
     toggleTheme:
       toLight: Switch to Light
       toDark: Switch to Dark
@@ -197,6 +198,11 @@ startup:
     tcls: TCLS Client
     weGame: WeGame
     riotClient: Riot Client
+    launchGame: Launch Game
+    launchGameDescription: Start client via WeGame
+    launchAndCreateMayhem: 'Launch & ARAM: Mayhem'
+    launchAndCreateMayhemDescription: Auto-create lobby when ready
+    launchAndCreateMayhemSuccess: 'WeGame launched; ARAM: Mayhem lobby will be created once the client is ready'
     successMessage: 'Successfully launched: {{name}}'
     failedMessage: 'Failed to launch {{name}}: {{reason}}'
     newVersionAvailable: New

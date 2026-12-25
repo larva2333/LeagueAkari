@@ -4,14 +4,22 @@
     <AkariResourceProvider :value="resources">
       <OfferCards v-if="cards.length" :cards="cards" />
       <EquipmentPanel
-        v-if="store.shopOpen && !cards.length && store.settings.shop.tabs.length"
+        v-if="
+          store.shopOpen && !cards.length && (store.settings.shop.tabs.length || archmageSelected)
+        "
         :shop="shop"
         :owned="selection.ids"
         :destiny="destiny"
         :destiny-source="destinySource"
         :loading="loading"
+        :archmage-selected="archmageSelected"
+        :archmage-plan="archmagePlan"
+        :archmage-loading="archmageLoading"
+        :archmage-error="archmageError"
         @layout="updateShop"
+        @refresh-archmage="() => loadArchmage(true)"
       />
+      <PremadeOverlay v-if="store.tabOpen && !store.shopOpen && !cards.length" />
     </AkariResourceProvider>
   </NConfigProvider>
 </template>
@@ -25,6 +33,7 @@ import {
 import { useInstance } from '@renderer-shared/shards'
 import { useAppCommonStore } from '@renderer-shared/shards/app-common/store'
 import { useExtraAssetsStore } from '@renderer-shared/shards/extra-assets/store'
+import { LeagueClientRenderer } from '@renderer-shared/shards/league-client'
 import { useLeagueClientStore } from '@renderer-shared/shards/league-client/store'
 import { SetupInAppScope } from '@renderer-shared/shards/setup-in-app-scope/setup-in-app-scope-component'
 import { WindowManagerRenderer } from '@renderer-shared/shards/window-manager'
@@ -32,11 +41,14 @@ import { useMayhemWindowStore } from '@renderer-shared/shards/window-manager/sto
 import { useMayhemRecommendations } from '@secondary-window/activity/champion-bench/mayhem/useMayhemRecommendations'
 import type { MayhemShopBounds } from '@shared/shards/window-manager'
 import { NConfigProvider, darkTheme } from 'naive-ui'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 
+import { type ArchmagePlan, loadArchmagePlan } from './archmage'
 import EquipmentPanel from './EquipmentPanel.vue'
 import OfferCards from './OfferCards.vue'
+import PremadeOverlay from './premade/PremadeOverlay.vue'
 import {
+  ARCHMAGE_ID,
   DESTINY_ID,
   type Selection,
   matchOffer,
@@ -50,6 +62,7 @@ useColorThemeAttr(() => app.resolvedTheme)
 const resources = createAkariResourceProvider()
 const store = useMayhemWindowStore()
 const wm = useInstance(WindowManagerRenderer)
+const leagueClient = useInstance(LeagueClientRenderer)
 const league = useLeagueClientStore()
 const extra = useExtraAssetsStore()
 const band = computed(() => (store.settings.band === 'all' ? null : store.settings.band))
@@ -84,6 +97,53 @@ const cards = computed(() =>
   )
 )
 const destinySelected = computed(() => selection.value.ids.includes(DESTINY_ID))
+const archmageSelected = computed(() => selection.value.ids.includes(ARCHMAGE_ID))
+const archmagePlan = shallowRef<ArchmagePlan | null>(null)
+const archmageLoading = ref(false)
+const archmageError = ref(false)
+let archmageRequest: AbortController | undefined
+
+const loadArchmage = async (force = false) => {
+  const championId = store.championId
+  if (championId <= 0) {
+    archmagePlan.value = null
+    return
+  }
+
+  archmageRequest?.abort()
+  const request = new AbortController()
+  archmageRequest = request
+  archmageLoading.value = true
+  archmageError.value = false
+
+  try {
+    const plan = await loadArchmagePlan({
+      championId,
+      locale: app.settings.locale,
+      force,
+      signal: request.signal,
+      getLcuChampDetails: league.isConnected
+        ? (id, signal) =>
+            leagueClient.api.gameData.getChampDetails(id, { signal }).then((r) => r.data)
+        : undefined
+    })
+
+    if (!request.signal.aborted && store.championId === championId) {
+      archmagePlan.value = plan
+    }
+  } catch {
+    if (!request.signal.aborted) {
+      archmageError.value = true
+    }
+  } finally {
+    if (archmageRequest === request) {
+      archmageRequest = undefined
+      archmageLoading.value = false
+    }
+  }
+}
+
+onBeforeUnmount(() => archmageRequest?.abort())
 
 // The helper can report the shop opening before it clears the previous card titles.
 watch(offer, (current, previous) => {
@@ -104,6 +164,29 @@ watch(
   [band, destinySelected, () => store.shopOpen],
   ([, selected]) => {
     if (selected) void loadDestiny()
+  },
+  { immediate: true }
+)
+
+watch(
+  [() => store.championId, () => app.settings.locale, archmageSelected, () => store.shopOpen],
+  ([championId, locale], previous) => {
+    const prevChampionId = previous?.[0]
+    const prevLocale = previous?.[1]
+
+    if (previous && (championId !== prevChampionId || locale !== prevLocale)) {
+      archmagePlan.value = null
+      archmageError.value = false
+    }
+
+    if (
+      archmageSelected.value &&
+      championId > 0 &&
+      !archmageLoading.value &&
+      (!archmagePlan.value || championId !== prevChampionId || locale !== prevLocale)
+    ) {
+      void loadArchmage(false)
+    }
   },
   { immediate: true }
 )

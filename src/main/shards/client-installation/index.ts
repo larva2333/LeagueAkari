@@ -99,6 +99,7 @@ export class ClientInstallationMain implements IAkariShardInitDispose {
   }
 
   async onDispose() {
+    this._launcher.dispose()
     if (this._liveStreamingTimer) {
       clearInterval(this._liveStreamingTimer)
     }

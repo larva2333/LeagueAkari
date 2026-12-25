@@ -35,6 +35,12 @@ export class GameflowHttpApi {
     return this._http.post('/lol-gameflow/v1/reconnect', undefined, { signal: options.signal })
   }
 
+  requestLobby(options: HttpApiRequestOptions = {}) {
+    return this._http.post('/lol-gameflow/v1/session/request-lobby', undefined, {
+      signal: options.signal
+    })
+  }
+
   ackFailedToLaunch(options: HttpApiRequestOptions = {}) {
     return this._http.post('/lol-gameflow/v1/ack-failed-to-launch', undefined, {
       signal: options.signal

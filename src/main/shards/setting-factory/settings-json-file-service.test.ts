@@ -56,10 +56,12 @@ describe('SettingsJsonFileService', () => {
       { key: 'league-client-main/lastConnectedClient', value: { pid: 1001, authToken: 'token' } }
     ])
     const save = vi.fn().mockResolvedValue(undefined)
+    const backupNow = vi.fn().mockResolvedValue(null)
     const restart = vi.fn()
 
     const context = {
       storage: {
+        backupNow,
         dataSource: {
           manager: {
             find,
@@ -99,8 +101,10 @@ describe('SettingsJsonFileService', () => {
 
     await service.readSettingsFromJsonFile(importPath)
 
+    expect(backupNow).toHaveBeenNthCalledWith(1, 'settings-import-before')
     expect(save).toHaveBeenCalledTimes(1)
     expect(save.mock.calls[0][1]).toEqual([{ key: 'league-client-main/autoConnect', value: true }])
+    expect(backupNow).toHaveBeenNthCalledWith(2, 'settings-import-after')
     expect(restart).toHaveBeenCalledTimes(1)
   })
 })

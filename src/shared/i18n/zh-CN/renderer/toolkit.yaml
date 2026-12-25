@@ -505,6 +505,18 @@ toolkit:
         disabled:
           saveFirst: 请先保存当前修改
   claim:
+    luckyPoro:
+      title: 魄罗商店皮肤碎片
+      hint: 通过 Windows 原生 OCR 实时识别「好运魄罗 → 魄罗商店」页面、商品卡片与弹窗按钮并自动兑换（已兑完或未出现确认弹窗会自动跳过）。当前屏未显示的英雄请先滚动商店页。
+      claimButton: 立即领取 ({{count}})
+      stopButton: 停止
+      redeemsPerShard: 每项次数
+      selectFirstScreen: 仅选首屏
+      selectAll: 全选
+      clear: 清空
+      firstScreen: 首屏
+      scrollNeeded: 需滚动
+      failedMessage: '启动领取失败：{{reason}}'
     rewards:
       title: 奖励
       hint: 找回一些遗忘的东西。

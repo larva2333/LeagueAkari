@@ -100,17 +100,27 @@
     </HorizontalExpand>
 
     <!-- theme selector -->
-    <NPopover trigger="click" placement="bottom-end" :z-index="TITLE_BAR_TOOLTIP_Z_INDEX">
+    <NPopover
+      v-model:show="themePopoverShow"
+      trigger="click"
+      placement="bottom-end"
+      :z-index="TITLE_BAR_TOOLTIP_Z_INDEX"
+    >
       <template #trigger>
-        <button
-          type="button"
-          class="common-button-outer border-0 bg-transparent p-0"
-          :aria-label="t('settings.app.basic.theme.label')"
-        >
-          <span class="common-button-inner">
-            <NIcon><ColorPaletteOutline /></NIcon>
-          </span>
-        </button>
+        <NTooltip :disabled="themePopoverShow" :z-index="TITLE_BAR_TOOLTIP_Z_INDEX">
+          <template #trigger>
+            <button
+              type="button"
+              class="common-button-outer border-0 bg-transparent p-0"
+              :aria-label="t('titlebar.actions.theme')"
+            >
+              <span class="common-button-inner">
+                <NIcon><ColorPaletteOutline /></NIcon>
+              </span>
+            </button>
+          </template>
+          {{ t('titlebar.actions.theme') }}
+        </NTooltip>
       </template>
       <ThemePicker />
     </NPopover>
@@ -174,6 +184,7 @@ const shouldShowNoticeBadge = computed(() => {
 })
 
 const noticeTooltipShow = ref(false)
+const themePopoverShow = ref(false)
 const shouldShowNoticeTooltip = computed(() => {
   return (
     aks.notice !== null &&
